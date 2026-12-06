@@ -1,0 +1,877 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ugurdeepfeci</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column instrument panel — header + tabs, card grid of metrics, detail view with chart and ledger. */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#EAEEF3; --fg:#141A22; --muted:#5A6576; --line:#DDE3EA;
+  --accent:#2C55E0; --accent-fg:#FFFFFF; --good:#18865A; --warn:#B26A00; --bad:#C23B3B;
+  --c1:#2C55E0; --c2:#9A4FD1; --c3:#13896F; --c4:#D9642B; --c5:#C93A6E; --c6:#5E7086;
+  --display:"Sora",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1116; --surface:#161B22; --sunk:#1C222B; --fg:#E6EBF1; --muted:#8F9AA9; --line:#28303B;
+  --accent:#7D9BFF; --accent-fg:#0E1116; --good:#4CC58F; --warn:#E0A441; --bad:#F07474;
+  --c1:#7D9BFF; --c2:#C08BEB; --c3:#43C6A4; --c4:#F2935E; --c5:#EE7BA5; --c6:#98A7BA;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1116; --surface:#161B22; --sunk:#1C222B; --fg:#E6EBF1; --muted:#8F9AA9; --line:#28303B;
+  --accent:#7D9BFF; --accent-fg:#0E1116; --good:#4CC58F; --warn:#E0A441; --bad:#F07474;
+  --c1:#7D9BFF; --c2:#C08BEB; --c3:#43C6A4; --c4:#F2935E; --c5:#EE7BA5; --c6:#98A7BA;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:1.6rem}h2{font-size:1.2rem}h3{font-size:1rem}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-family:var(--display);font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+.brand span{font-size:.8rem;color:var(--muted)}
+.tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:10px}
+.tabs button{border:0;background:none;color:var(--muted);font:500 .9rem var(--body);padding:7px 12px;border-radius:7px;cursor:pointer}
+.tabs button[aria-current="page"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 .9rem var(--body);padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.small{padding:5px 10px;font-size:.82rem}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.danger{color:var(--bad)}
+.btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--sunk);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:18px;font-size:.88rem}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;cursor:pointer;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;width:100%}
+.card-top:hover h3{text-decoration:underline;text-underline-offset:3px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px}
+.ttl{display:flex;gap:9px;min-width:0}
+.ttl h3{overflow-wrap:anywhere}
+.chip{font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--sunk);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big .v{font-family:var(--mono);font-size:1.7rem;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big .l{font-size:.82rem;color:var(--muted)}
+.bar{height:6px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.spark{width:100%;height:34px;display:block}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.timer-on{border-color:var(--bad);color:var(--bad)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;display:grid;gap:10px;justify-items:center}
+/* detail */
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.dmeta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}
+.seg{display:inline-flex;background:var(--sunk);padding:3px;border-radius:9px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--muted);font:500 .85rem var(--body);padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.rangebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.custom{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.stat .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.stat .val{font-family:var(--mono);font-size:1.25rem;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.stat.hero{border-color:var(--accent)}
+.up{color:var(--good)}.down{color:var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px;min-width:0}
+.chartbox{width:100%;min-width:0}
+svg.chart{display:block;width:100%;height:auto;color:var(--muted)}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+svg.chart .axis{font:11px var(--mono);fill:currentColor}
+svg.chart .trend{stroke:var(--fg);stroke-width:1.5;stroke-dasharray:5 4;fill:none;opacity:.7}
+svg.chart .target{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:2 3}
+svg.chart .tlabel{font:11px var(--body);fill:var(--warn)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;border-top:2px dashed var(--fg);opacity:.7}
+.legend i.t{border-color:var(--warn);opacity:1}
+.ledger{list-style:none;margin:0;padding:0}
+.ledger li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.ledger li:last-child{border-bottom:0}
+/* year */
+.yhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ytotals{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:18px}
+.ytotals div{display:grid}
+.ytotals .num{font-size:1.5rem}
+.fun{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.9rem}
+.fun li{padding-left:16px;position:relative}
+.fun li::before{content:"≈";position:absolute;left:0;color:var(--muted);font-family:var(--mono)}
+/* settings */
+.set{display:grid;gap:14px;max-width:720px}
+textarea{width:100%;min-height:110px;font:12px var(--mono);background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);padding:0;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(10,14,20,.45)}
+dialog form{padding:20px;display:grid;gap:14px}
+.field{display:grid;gap:5px;min-width:0}
+.field label,.field .lbl{font-size:.8rem;font-weight:600;color:var(--muted)}
+.field small{font-size:.75rem;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:460px){.row2{grid-template-columns:1fr}}
+input[type=text],input[type=number],input[type=date],select{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=range]{width:100%}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw label{position:relative;cursor:pointer}
+.sw input{position:absolute;opacity:0;inset:0}
+.sw span{display:block;width:28px;height:28px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--fg)}
+.sw input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+details{border-top:1px solid var(--line);padding-top:10px}
+details summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted)}
+details[open] summary{margin-bottom:12px}
+.dlg-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dlg-actions .r{display:flex;gap:8px;margin-left:auto}
+.check{display:flex;gap:10px;align-items:center;font-size:1rem}
+.check input{width:20px;height:20px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.88rem;max-width:calc(100vw - 32px);z-index:20}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><b>Hacim</b><span>kendi ölçütün, kendi eğilimin</span></div>
+    <nav class="tabs" aria-label="Bölümler">
+      <button type="button" data-view="list" aria-current="page">Metrikler</button>
+      <button type="button" data-view="year">Yıllık Özet</button>
+      <button type="button" data-view="settings">Ayarlar</button>
+    </nav>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <span>Örnek verilerle açıldı: dört metrik ve son birkaç ayın uydurma kayıtları. Kendi metriklerini ekleyince bunları silebilirsin.</span>
+    <button type="button" class="btn small" id="clearSamples">Örnekleri sil</button>
+  </div>
+
+  <main>
+    <section id="view-list">
+      <div class="head">
+        <h1>Metriklerin</h1>
+        <button type="button" class="btn primary" id="addMetric">+ Yeni metrik</button>
+      </div>
+      <div id="metricGrid" class="grid"></div>
+    </section>
+
+    <section id="view-detail" hidden></section>
+
+    <section id="view-year" hidden></section>
+
+    <section id="view-settings" hidden>
+      <div class="head"><h1>Ayarlar</h1></div>
+      <div class="set">
+        <div class="panel"><h3>Veriler nerede?</h3><p id="storageNote" class="muted" style="margin:.4em 0 0"></p></div>
+        <div class="panel">
+          <h3>Yedekle</h3>
+          <p class="muted" style="margin:.4em 0 .8em">Bu metni kopyalayıp sakla; başka bir cihazda "İçe aktar" ile geri yükleyebilirsin.</p>
+          <textarea id="backupText" readonly></textarea>
+          <div class="actions" style="margin-top:8px"><button type="button" class="btn small" id="copyBackup">Kopyala</button></div>
+        </div>
+        <div class="panel">
+          <h3>İçe aktar</h3>
+          <p class="muted" style="margin:.4em 0 .8em">Yedek metnini buraya yapıştır. Mevcut verilerin yerini alır.</p>
+          <textarea id="importText" placeholder='{"v":1,"metrics":[...]}'></textarea>
+          <div class="actions" style="margin-top:8px"><button type="button" class="btn small" id="doImport">İçe aktar</button></div>
+        </div>
+        <div class="panel">
+          <h3>Tüm verileri sil</h3>
+          <p class="muted" style="margin:.4em 0 .8em">Bütün metrikler ve kayıtlar silinir. Geri alınamaz.</p>
+          <button type="button" class="btn small danger" id="wipeAll">Tümünü sil</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="metricDlg" aria-labelledby="mdTitle">
+  <form id="metricForm" novalidate>
+    <h2 id="mdTitle">Yeni metrik</h2>
+    <div class="field"><label for="fName">Ad</label><input type="text" id="fName" maxlength="40" placeholder="ör. Ders çalışma" required></div>
+    <div class="row2">
+      <div class="field"><label for="fType">Değer tipi</label>
+        <select id="fType">
+          <option value="number">Sayı (km, sayfa, kcal…)</option>
+          <option value="duration">Süre</option>
+          <option value="yesno">Evet / hayır</option>
+          <option value="scale">Ölçek (1–10)</option>
+        </select></div>
+      <div class="field"><label for="fUnit">Birim</label><input type="text" id="fUnit" list="units" maxlength="16" placeholder="km"></div>
+    </div>
+    <datalist id="units"><option value="dk"><option value="sa"><option value="km"><option value="kcal"><option value="sayfa"><option value="ml"><option value="bardak"><option value="adım"><option value="kg"><option value="tekrar"></datalist>
+    <div class="row2">
+      <div class="field"><label for="fFreq">Sıklık</label>
+        <select id="fFreq"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="free">Serbest</option></select></div>
+      <div class="field"><label for="fCat">Kategori</label><input type="text" id="fCat" list="cats" maxlength="24" placeholder="Akademik, Spor…"></div>
+    </div>
+    <datalist id="cats"><option value="Akademik"><option value="Spor"><option value="Beslenme"><option value="Kişisel gelişim"><option value="Verimlilik"></datalist>
+    <div class="field"><span class="lbl" id="swLbl">Renk</span><div class="sw" id="fColors" role="radiogroup" aria-labelledby="swLbl"></div></div>
+    <div class="row2">
+      <div class="field"><label for="fTarget">Hedef (isteğe bağlı)</label><input type="number" id="fTarget" min="0" step="any" placeholder="ör. 120"></div>
+      <div class="field"><label for="fTargetP">Hedef dönemi</label>
+        <select id="fTargetP"><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select></div>
+    </div>
+    <details id="advanced">
+      <summary>Hesaplama ayarları</summary>
+      <div style="display:grid;gap:12px">
+        <div class="row2">
+          <div class="field"><label for="fDayAgg">Gün içindeki girişler</label>
+            <select id="fDayAgg"><option value="sum">Toplanır</option><option value="avg">Ortalaması alınır</option><option value="last">Son değer geçerli</option></select>
+            <small>Kalori: toplanır. Kilo: son değer.</small></div>
+          <div class="field"><label for="fPerAgg">Hafta / ay / yıl görünümü</label>
+            <select id="fPerAgg"><option value="sum">Toplam</option><option value="avg">Günlük ortalama</option></select>
+            <small>Koşu: toplam. Kalori, ruh hali: ortalama.</small></div>
+        </div>
+        <div class="field"><label for="fEmpty">Giriş yapılmayan gün</label>
+          <select id="fEmpty"><option value="zero">0 sayılır</option><option value="none">Veri yok sayılır</option></select>
+          <small>Kalori gibi metriklerde "veri yok" seç; yoksa ortalama bozulur.</small></div>
+      </div>
+    </details>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="mDelete" hidden>Metriği sil</button>
+      <div class="r"><button type="button" class="btn" id="mCancel">Vazgeç</button><button type="submit" class="btn primary">Kaydet</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="entryDlg" aria-labelledby="edTitle">
+  <form id="entryForm" novalidate>
+    <h2 id="edTitle">Giriş</h2>
+    <div class="field"><label for="eDate">Tarih</label><input type="date" id="eDate"></div>
+    <div class="field" id="gNum"><label for="eVal" id="eValLbl">Değer</label><input type="number" id="eVal" step="any" min="0" inputmode="decimal"></div>
+    <div class="field" id="gYes" hidden><label class="check"><input type="checkbox" id="eYes" checked> Yapıldı</label></div>
+    <div class="field" id="gScale" hidden><label for="eScale">Puan: <output id="eScaleOut" class="num">5</output> / 10</label><input type="range" id="eScale" min="1" max="10" value="5"></div>
+    <div class="dlg-actions"><div class="r"><button type="button" class="btn" id="eCancel">Vazgeç</button><button type="submit" class="btn primary">Ekle</button></div></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const KEY = "hacim.v1", TKEY = "hacim.timers";
+const COLORS = ["c1","c2","c3","c4","c5","c6"];
+const MONTHS = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const $ = s => document.querySelector(s);
+
+/* ---------- DOM helpers ---------- */
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()){ if (k == null || k === false) continue; el.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  return el;
+}
+const NS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, ...kids){
+  const el = document.createElementNS(NS, tag);
+  for (const [k,v] of Object.entries(attrs||{})) if (v != null) el.setAttribute(k, v);
+  for (const k of kids.flat()){ if (k == null) continue; el.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  return el;
+}
+
+/* ---------- dates (local time, YYYY-MM-DD) ---------- */
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return ymd(d); };
+const today = () => ymd(new Date());
+const diffDays = (a,b) => Math.round((parse(b) - parse(a)) / 86400000);
+const weekStart = s => { const d = parse(s); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return ymd(d); };
+const monthStart = s => s.slice(0,8) + "01";
+const monthEnd = s => { const d = parse(monthStart(s)); d.setMonth(d.getMonth()+1); d.setDate(0); return ymd(d); };
+const labelDay = s => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const longDate = s => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+
+/* ---------- number formatting ---------- */
+function fmtNum(v, maxFrac){
+  if (v == null || !isFinite(v)) return "—";
+  const f = maxFrac != null ? maxFrac : (Math.abs(v) < 10 ? 1 : 0);
+  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: f }).format(v);
+}
+function isMinutes(m){ const u = (m.unit||"").toLowerCase().trim(); return m.type === "duration" && (u === "dk" || u === "dakika" || u === "min" || u === ""); }
+function isHours(m){ const u = (m.unit||"").toLowerCase().trim(); return u === "sa" || u === "saat" || u === "h"; }
+function fmtVal(m, v, isPeriod){
+  if (v == null) return "—";
+  if (m.type === "yesno"){
+    if (!isPeriod) return v > 0 ? "Yapıldı" : "Yapılmadı";
+    return m.periodAgg === "avg" ? `%${fmtNum(v*100,0)} gün` : `${fmtNum(v,0)} gün`;
+  }
+  if (m.type === "scale") return `${fmtNum(v,1)} / 10`;
+  if (isMinutes(m) && v >= 60){ const hh = Math.floor(v/60), mm = Math.round(v%60); return mm ? `${fmtNum(hh,0)} sa ${mm} dk` : `${fmtNum(hh,0)} sa`; }
+  return `${fmtNum(v)}${m.unit ? " " + m.unit : ""}`;
+}
+
+/* ---------- state ---------- */
+// entries: [id, metricId, "YYYY-MM-DD", value, timestamp]
+let state, IDX = new Map(), cloud = null, saveTimer = null, saving = Promise.resolve();
+const blank = () => ({ v:1, metrics:[], entries:[] });
+const uid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)) return d; } } catch {}
+  return seed();
+}
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  if (cloud){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const snapshot = JSON.parse(JSON.stringify(state));
+      saving = saving.then(() => cloud.set(snapshot)).catch(() => {
+        cloud = null; updateStorageNote();
+        toast("Hesabına kaydedilemedi; veriler bu tarayıcıda saklanmaya devam ediyor.");
+      });
+    }, 700);
+  }
+}
+async function initCloud(){
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc("data/users/" + id + "/state");
+    const snap = await Promise.race([ref.get(), new Promise((_,rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    cloud = ref;
+    if (snap.exists){
+      const d = snap.data();
+      if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)){
+        state = JSON.parse(JSON.stringify(d));
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+        render();
+      }
+    }
+    updateStorageNote();
+  } catch {}
+}
+function updateStorageNote(){
+  $("#storageNote").textContent = cloud
+    ? "Verilerin Claude hesabına bağlı olarak kaydediliyor; bu sayfayı açtığın her cihazda görünür. Yalnızca sen görebilirsin."
+    : "Verilerin bu tarayıcıda saklanıyor. Başka bir cihaza geçmek veya tarayıcı verilerini silmeden önce Yedekle bölümünden yedek al.";
+}
+
+function index(){
+  IDX = new Map();
+  const sorted = [...state.entries].sort((a,b) => a[4]-b[4]);
+  for (const e of sorted){
+    let mm = IDX.get(e[1]); if (!mm) IDX.set(e[1], mm = new Map());
+    let arr = mm.get(e[2]); if (!arr) mm.set(e[2], arr = []);
+    arr.push(e[3]);
+  }
+}
+function dayVal(m, d){
+  const arr = IDX.get(m.id)?.get(d);
+  if (!arr || !arr.length) return null;
+  if (m.type === "yesno") return arr.some(v => v > 0) ? 1 : 0;
+  if (m.dayAgg === "avg") return arr.reduce((a,b)=>a+b,0) / arr.length;
+  if (m.dayAgg === "last") return arr[arr.length-1];
+  return arr.reduce((a,b)=>a+b,0);
+}
+function firstDate(m){
+  const mm = IDX.get(m.id); if (!mm || !mm.size) return null;
+  let f = null; for (const d of mm.keys()) if (!f || d < f) f = d; return f;
+}
+function period(m, from, to){
+  const t = today(); if (to > t) to = t;
+  const res = { value:null, logged:0, days:0, best:null, bestDate:null, sum:null, avg:null };
+  const fd = firstDate(m);
+  if (!fd || to < from) return res;
+  const start = (m.empty === "zero" && from < fd) ? fd : from;
+  const vals = [];
+  for (let d = start; d <= to; d = addDays(d,1)){
+    const v = dayVal(m, d);
+    if (v != null){ vals.push(v); res.logged++; if (res.best == null || v > res.best){ res.best = v; res.bestDate = d; } }
+    else if (m.empty === "zero") vals.push(0);
+  }
+  res.days = vals.length;
+  if (!vals.length) return res;
+  res.sum = vals.reduce((a,b)=>a+b,0);
+  res.avg = res.sum / vals.length;
+  res.value = m.periodAgg === "avg" ? res.avg : res.sum;
+  return res;
+}
+function streak(m){
+  const t = today();
+  if (m.freq === "daily"){
+    const ok = d => { const v = dayVal(m,d); return v != null && (m.type !== "yesno" || v > 0); };
+    let d = ok(t) ? t : addDays(t,-1), n = 0;
+    while (ok(d)){ n++; d = addDays(d,-1); }
+    return n ? `${n} günlük seri` : null;
+  }
+  if (m.freq === "weekly"){
+    const has = ws => { for (let i=0;i<7;i++){ const v = dayVal(m, addDays(ws,i)); if (v != null && (m.type !== "yesno" || v > 0)) return true; } return false; };
+    let w = weekStart(t); if (!has(w)) w = addDays(w,-7);
+    let n = 0; while (has(w)){ n++; w = addDays(w,-7); }
+    return n ? `${n} haftalık seri` : null;
+  }
+  return null;
+}
+function currentPeriod(m){
+  const t = today();
+  const p = m.target ? m.targetPeriod : (m.freq === "weekly" ? "week" : m.freq === "free" ? "week" : "day");
+  if (p === "week") return { from: weekStart(t), to: t, label: "Bu hafta", key:"week" };
+  if (p === "month") return { from: monthStart(t), to: t, label: "Bu ay", key:"month" };
+  return { from: t, to: t, label: "Bugün", key:"day" };
+}
+
+/* ---------- sample data ---------- */
+function seed(){
+  let a = 20261205;
+  const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const st = blank();
+  const mk = o => ({ freq:"daily", target:null, targetPeriod:"day", category:"", sample:true, created:Date.now(), ...o });
+  st.metrics = [
+    mk({ id:"s1", name:"Ders çalışma", category:"Akademik", type:"duration", unit:"dk", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c1", target:120, targetPeriod:"day" }),
+    mk({ id:"s2", name:"Kitap okuma", category:"Kişisel gelişim", type:"duration", unit:"dk", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c2", target:30, targetPeriod:"day" }),
+    mk({ id:"s3", name:"Koşu", category:"Spor", type:"number", unit:"km", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c3", target:20, targetPeriod:"week", freq:"weekly" }),
+    mk({ id:"s4", name:"Kalori alımı", category:"Beslenme", type:"number", unit:"kcal", dayAgg:"sum", periodAgg:"avg", empty:"none", color:"c4" }),
+  ];
+  const t = today(); const N = 150; let k = 0;
+  const add = (mid, d, v, hour) => st.entries.push(["e"+(k++), mid, d, v, parse(d).getTime() + hour*3600000]);
+  for (let i = N; i >= 0; i--){
+    const d = addDays(t, -i), wd = parse(d).getDay(), prog = (N - i) / N;
+    if (rnd() < 0.8) add("s1", d, Math.round(50 + prog*70 + rnd()*70), 20);
+    if (rnd() < 0.62) add("s2", d, Math.round(10 + rnd()*40), 22);
+    if (wd === 1 || wd === 3 || wd === 6){ if (rnd() < 0.85) add("s3", d, Math.round((4 + prog*4 + rnd()*3)*10)/10, 7); }
+    if (rnd() < 0.85){ const tot = 1900 + rnd()*700; add("s4", d, Math.round(tot*0.25), 9); add("s4", d, Math.round(tot*0.35), 13); add("s4", d, Math.round(tot*0.4), 20); }
+  }
+  return st;
+}
+
+/* ---------- timers (per device) ---------- */
+let timers = {};
+try { timers = JSON.parse(localStorage.getItem(TKEY) || "{}") || {}; } catch { timers = {}; }
+const saveTimers = () => { try { localStorage.setItem(TKEY, JSON.stringify(timers)); } catch {} };
+const clock = ms => { const s = Math.floor(ms/1000); const hh = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60; return (hh ? hh + ":" + pad(mm) : mm) + ":" + pad(ss); };
+setInterval(() => {
+  document.querySelectorAll("[data-timer]").forEach(el => { const st = timers[el.dataset.timer]; if (st) el.textContent = "■ Durdur " + clock(Date.now() - st); });
+}, 1000);
+function toggleTimer(m){
+  if (timers[m.id]){
+    const start = timers[m.id]; delete timers[m.id]; saveTimers();
+    const min = (Date.now() - start) / 60000;
+    if (min < 0.25){ toast("Süre çok kısaydı, kaydedilmedi."); render(); return; }
+    const v = isHours(m) ? Math.round(min/60*100)/100 : Math.max(1, Math.round(min));
+    addEntry(m, ymd(new Date(start)), v);
+    toast(`${m.name}: ${fmtVal(m, v)} eklendi.`);
+  } else { timers[m.id] = Date.now(); saveTimers(); render(); }
+}
+
+/* ---------- mutations ---------- */
+function addEntry(m, d, v){ state.entries.push([uid(), m.id, d, v, Date.now()]); persist(); render(); }
+function removeEntry(id){ state.entries = state.entries.filter(e => e[0] !== id); persist(); render(); }
+
+/* ---------- UI state ---------- */
+const ui = { view:"list", detail:null, range:"30", from:null, to:null, year:new Date().getFullYear() };
+function go(view){
+  ui.view = view;
+  document.querySelectorAll(".tabs button").forEach(b => { if (b.dataset.view === (view === "detail" ? "list" : view)) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  render(); window.scrollTo(0,0);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { ui.detail = null; go(b.dataset.view); }));
+
+/* ---------- render ---------- */
+function render(){
+  index();
+  $("#banner").hidden = !state.metrics.some(m => m.sample);
+  for (const v of ["list","detail","year","settings"]) $("#view-"+v).hidden = ui.view !== v;
+  if (ui.view === "list") renderList();
+  else if (ui.view === "detail") renderDetail();
+  else if (ui.view === "year") renderYear();
+  else renderSettings();
+}
+
+function sparkline(m, days){
+  const t = today(); const vals = [];
+  for (let i = days-1; i >= 0; i--) vals.push(dayVal(m, addDays(t,-i)));
+  const max = Math.max(1, ...vals.filter(v => v != null));
+  const W = 140, H = 34, bw = W / days;
+  const svg = sv("svg", { viewBox:`0 0 ${W} ${H}`, preserveAspectRatio:"none", class:"spark", "aria-hidden":"true" });
+  vals.forEach((v,i) => {
+    const hgt = v == null ? 1.5 : Math.max(1.5, (v/max) * (H-2));
+    const r = sv("rect", { x: i*bw + bw*0.18, width: bw*0.64, y: H - hgt, height: hgt, rx: 1 });
+    r.style.fill = v == null ? "var(--line)" : `var(--${m.color})`;
+    if (i < days-1 && v != null) r.style.opacity = ".55";
+    svg.append(r);
+  });
+  return svg;
+}
+
+function renderList(){
+  const grid = $("#metricGrid"); grid.replaceChildren();
+  if (!state.metrics.length){
+    grid.append(h("div", { class:"empty", style:"grid-column:1/-1" },
+      h("h3", null, "Henüz metrik yok"),
+      h("p", { class:"muted", style:"margin:0;max-width:44ch" }, "Takip etmek istediğin şeyi, birimini ve ne sıklıkla ölçeceğini gir. Örneğin günlük ders çalışma süresi (dk) veya haftalık koşu mesafesi (km)."),
+      h("button", { type:"button", class:"btn primary", onclick:() => openMetric(null) }, "+ İlk metriğini oluştur")));
+    return;
+  }
+  for (const m of state.metrics){
+    const cp = currentPeriod(m);
+    const p = period(m, cp.from, cp.to);
+    const v = cp.key === "day" ? dayVal(m, cp.from) : p.value;
+    const st = streak(m);
+    const kids = [
+      h("button", { type:"button", class:"card-top", onclick:() => { ui.detail = m.id; go("detail"); }, "aria-label": `${m.name} ayrıntıları` },
+        h("div", { class:"ttl" }, h("span", { class:"dot", style:`background:var(--${m.color})` }), h("h3", null, m.name)),
+        m.category ? h("span", { class:"chip" }, m.category) : null),
+      h("div", { class:"big" }, h("span", { class:"v" }, fmtVal(m, v, cp.key !== "day")), h("span", { class:"l" }, cp.label + (m.target ? ` · hedef ${fmtVal(m, m.target, cp.key !== "day")}` : ""))),
+    ];
+    if (m.target){
+      const pct = Math.min(1, (v || 0) / m.target);
+      kids.push(h("div", { class:"bar", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":"100", "aria-valuenow": String(Math.round(pct*100)), "aria-label":"Hedef ilerlemesi" },
+        h("i", { style:`width:${pct*100}%;background:var(--${m.color})` })));
+    }
+    kids.push(sparkline(m, 14));
+    kids.push(h("div", { class:"meta" }, h("span", null, "Son 14 gün"), st ? h("span", null, st) : null));
+    const acts = h("div", { class:"actions" }, h("button", { type:"button", class:"btn small", onclick:() => openEntry(m) }, "+ Giriş"));
+    if (m.type === "duration"){
+      const on = !!timers[m.id];
+      acts.append(h("button", { type:"button", class:"btn small" + (on ? " timer-on" : ""), "data-timer": on ? m.id : null, onclick:() => toggleTimer(m) }, on ? "■ Durdur " + clock(Date.now()-timers[m.id]) : "▶ Kronometre"));
+    }
+    kids.push(acts);
+    grid.append(h("article", { class:"card" }, kids));
+  }
+}
+
+/* ---------- detail ---------- */
+function rangeDates(){
+  const t = today();
+  if (ui.range === "custom" && ui.from && ui.to) return ui.from <= ui.to ? [ui.from, ui.to] : [ui.to, ui.from];
+  const n = { "7":7, "30":30, "90":90, "365":365 }[ui.range] || 30;
+  return [addDays(t, -(n-1)), t];
+}
+function buckets(from, to){
+  const span = diffDays(from, to) + 1, out = [];
+  if (span <= 31){ for (let d = from; d <= to; d = addDays(d,1)) out.push({ from:d, to:d, label:labelDay(d) }); return { gran:"day", list:out }; }
+  if (span <= 130){ let w = weekStart(from); while (w <= to){ const e = addDays(w,6); out.push({ from: w < from ? from : w, to: e > to ? to : e, label: labelDay(w) }); w = addDays(w,7); } return { gran:"week", list:out }; }
+  let mo = monthStart(from);
+  while (mo <= to){ const e = monthEnd(mo); out.push({ from: mo < from ? from : mo, to: e > to ? to : e, label: MONTHS[+mo.slice(5,7)-1] + (mo.slice(5,7) === "01" ? " " + mo.slice(2,4) : "") }); mo = addDays(e,1); }
+  return { gran:"month", list:out };
+}
+const niceMax = v => { const p = 10 ** Math.floor(Math.log10(v)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+let chartRO = null;
+function drawChart(box, m, bk){
+  const W = Math.max(280, Math.floor(box.clientWidth || 640)), H = 230, L = 46, R = 10, T = 16, B = 26;
+  const vals = bk.list.map(b => period(m, b.from, b.to).value);
+  const days = { day:1, week:7, month:30 };
+  let tv = null;
+  if (m.target){ tv = m.periodAgg === "sum" ? m.target * days[bk.gran] / days[m.targetPeriod] : m.target; }
+  let max = Math.max(0, ...vals.filter(v => v != null), tv || 0); max = max > 0 ? niceMax(max * 1.05) : 1;
+  const iw = W - L - R, ih = H - T - B, n = bk.list.length, bw = iw / n;
+  const y = v => T + ih - (v / max) * ih, xc = i => L + i*bw + bw/2;
+  const svg = sv("svg", { viewBox:`0 0 ${W} ${H}`, width: W, height: H, class:"chart", role:"img", "aria-label": `${m.name} grafiği` });
+  for (const g of [0, max/2, max]){
+    svg.append(sv("line", { x1:L, x2:W-R, y1:y(g), y2:y(g), class:"grid" }));
+    svg.append(sv("text", { x:L-6, y:y(g)+4, "text-anchor":"end", class:"axis" }, fmtNum(g, g < 10 ? 1 : 0)));
+  }
+  vals.forEach((v,i) => {
+    if (v == null) return;
+    const hgt = Math.max(1, ih - (y(v) - T));
+    const r = sv("rect", { x: L + i*bw + bw*0.16, width: Math.max(1, bw*0.68), y: y(v), height: hgt, rx: Math.min(3, bw*0.2) });
+    r.style.fill = `var(--${m.color})`;
+    r.append(sv("title", null, `${bk.list[i].label}: ${fmtVal(m, v, bk.gran !== "day" || m.type !== "yesno")}`));
+    svg.append(r);
+  });
+  const step = Math.ceil(n / Math.max(2, Math.floor(iw / 62)));
+  bk.list.forEach((b,i) => { if (i % step === 0) svg.append(sv("text", { x: xc(i), y: H - 8, "text-anchor":"middle", class:"axis" }, b.label)); });
+  if (tv != null && tv <= max){
+    svg.append(sv("line", { x1:L, x2:W-R, y1:y(tv), y2:y(tv), class:"target" }));
+    svg.append(sv("text", { x: W-R, y: y(tv) - 5, "text-anchor":"end", class:"tlabel" }, "Hedef"));
+  }
+  const pts = vals.map((v,i) => [i,v]).filter(p => p[1] != null);
+  if (pts.length >= 3){
+    const mx = pts.reduce((a,p)=>a+p[0],0)/pts.length, my = pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    let num = 0, den = 0; for (const [xi,yi] of pts){ num += (xi-mx)*(yi-my); den += (xi-mx)**2; }
+    const slope = den ? num/den : 0, b0 = my - slope*mx;
+    const i0 = pts[0][0], i1 = pts[pts.length-1][0];
+    const clampY = v => y(Math.max(0, Math.min(max, v)));
+    svg.append(sv("line", { x1: xc(i0), y1: clampY(b0 + slope*i0), x2: xc(i1), y2: clampY(b0 + slope*i1), class:"trend" }));
+  }
+  box.replaceChildren(svg);
+}
+
+function renderDetail(){
+  const sec = $("#view-detail");
+  const m = state.metrics.find(x => x.id === ui.detail);
+  if (!m){ ui.view = "list"; render(); return; }
+  const [from, to] = rangeDates();
+  const span = diffDays(from, to) + 1;
+  const cur = period(m, from, to), prev = period(m, addDays(from, -span), addDays(from, -1));
+  const bk = buckets(from, to);
+  const granName = { day:"Günlük", week:"Haftalık", month:"Aylık" }[bk.gran];
+
+  let trendEl;
+  if (cur.value != null && prev.value){
+    const pct = (cur.value - prev.value) / prev.value * 100;
+    trendEl = h("div", { class:"val " + (pct >= 0 ? "up" : "down") }, `${pct >= 0 ? "▲" : "▼"} %${fmtNum(Math.abs(pct), 0)}`);
+  } else trendEl = h("div", { class:"val" }, "—");
+
+  const typeName = { number:"Sayı", duration:"Süre", yesno:"Evet/hayır", scale:"Ölçek" }[m.type];
+  const freqName = { daily:"Günlük", weekly:"Haftalık", free:"Serbest" }[m.freq];
+  const aggName = m.periodAgg === "avg" ? "Ortalama alınır" : "Toplanır";
+
+  const rangeBtn = (k, label) => h("button", { type:"button", "aria-pressed": String(ui.range === k), onclick:() => {
+    ui.range = k;
+    if (k === "custom" && !ui.from){ ui.to = today(); ui.from = addDays(ui.to, -59); }
+    render();
+  } }, label);
+
+  const custom = ui.range === "custom" ? h("div", { class:"custom" },
+    h("input", { type:"date", id:"rFrom", value: from, "aria-label":"Başlangıç", onchange:e => { if (e.target.value){ ui.from = e.target.value; render(); } } }),
+    h("span", { class:"muted" }, "–"),
+    h("input", { type:"date", id:"rTo", value: to, "aria-label":"Bitiş", onchange:e => { if (e.target.value){ ui.to = e.target.value; render(); } } })) : null;
+
+  const heroLabel = m.periodAgg === "avg" ? "Günlük ortalama" : "Toplam hacim";
+  const stats = h("div", { class:"stats" },
+    h("div", { class:"stat hero" }, h("div", { class:"k" }, heroLabel), h("div", { class:"val" }, fmtVal(m, cur.value, true))),
+    m.periodAgg === "sum" ? h("div", { class:"stat" }, h("div", { class:"k" }, "Günlük ortalama"), h("div", { class:"val" }, fmtVal(m, cur.avg, m.type === "yesno"))) : null,
+    h("div", { class:"stat" }, h("div", { class:"k" }, "Kayıtlı gün"), h("div", { class:"val" }, `${cur.logged} / ${span}`)),
+    m.type !== "yesno" ? h("div", { class:"stat" }, h("div", { class:"k" }, "En yüksek gün"), h("div", { class:"val" }, fmtVal(m, cur.best)), cur.bestDate ? h("div", { class:"muted", style:"font-size:.78rem" }, labelDay(cur.bestDate)) : null) : null,
+    h("div", { class:"stat" }, h("div", { class:"k" }, "Önceki döneme göre"), trendEl));
+
+  const chartBox = h("div", { class:"chartbox" });
+  const entries = state.entries.filter(e => e[1] === m.id).sort((a,b) => (b[2] > a[2] ? 1 : b[2] < a[2] ? -1 : b[4]-a[4])).slice(0, 15);
+  const ledger = h("ul", { class:"ledger" }, entries.length ? entries.map(e => {
+    const del = h("button", { type:"button", class:"btn small ghost", "aria-label":"Girişi sil" }, "Sil");
+    del.addEventListener("click", () => {
+      if (del.dataset.armed){ removeEntry(e[0]); return; }
+      del.dataset.armed = "1"; del.textContent = "Emin misin?"; del.classList.add("danger");
+      setTimeout(() => { if (del.isConnected){ delete del.dataset.armed; del.textContent = "Sil"; del.classList.remove("danger"); } }, 3000);
+    });
+    return h("li", null, h("span", { class:"muted" }, longDate(e[2])), h("span", { style:"display:flex;gap:10px;align-items:center" }, h("span", { class:"num" }, fmtVal(m, e[3])), del));
+  }) : h("li", { class:"muted" }, "Henüz giriş yok."));
+
+  sec.replaceChildren(
+    h("button", { type:"button", class:"btn small ghost", style:"margin:-6px 0 10px -10px", onclick:() => { ui.detail = null; go("list"); } }, "← Metrikler"),
+    h("div", { class:"dhead" },
+      h("div", { class:"ttl" }, h("span", { class:"dot", style:`background:var(--${m.color});width:14px;height:14px;margin-top:9px` }), h("h1", null, m.name)),
+      h("div", { class:"actions" },
+        h("button", { type:"button", class:"btn", onclick:() => openMetric(m) }, "Düzenle"),
+        h("button", { type:"button", class:"btn primary", onclick:() => openEntry(m) }, "+ Giriş"))),
+    h("div", { class:"dmeta" },
+      [typeName, m.unit || null, freqName, aggName, m.category || null, m.target ? `Hedef: ${fmtVal(m, m.target, m.targetPeriod !== "day")} / ${ { day:"gün", week:"hafta", month:"ay" }[m.targetPeriod] }` : null]
+        .filter(Boolean).map(t => h("span", { class:"chip" }, t))),
+    h("div", { class:"rangebar" },
+      h("div", { class:"seg", role:"group", "aria-label":"Zaman aralığı" }, rangeBtn("7","7G"), rangeBtn("30","30G"), rangeBtn("90","90G"), rangeBtn("365","1Y"), rangeBtn("custom","Özel aralık")),
+      custom),
+    stats,
+    h("div", { class:"panel" },
+      h("div", { style:"display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px" }, h("h3", null, `${granName} ${m.periodAgg === "avg" ? "ortalama" : "hacim"}`), h("span", { class:"muted", style:"font-size:.82rem" }, `${longDate(from)} – ${longDate(to)}`)),
+      chartBox,
+      h("div", { class:"legend" }, h("span", null, h("i"), "Eğilim çizgisi"), m.target ? h("span", null, h("i", { class:"t" }), "Hedef") : null)),
+    h("div", { class:"panel" }, h("h3", { style:"margin-bottom:6px" }, "Son girişler"), ledger));
+
+  drawChart(chartBox, m, bk);
+  if (chartRO) chartRO.disconnect();
+  let lastW = chartBox.clientWidth;
+  chartRO = new ResizeObserver(() => { const w = chartBox.clientWidth; if (Math.abs(w - lastW) > 8){ lastW = w; drawChart(chartBox, m, bk); } });
+  chartRO.observe(chartBox);
+}
+
+/* ---------- yearly summary ---------- */
+function comparisons(m, total, logged){
+  const u = (m.unit || "").toLowerCase().trim(), out = [];
+  const km = u === "km" ? total : u === "m" || u === "metre" ? total/1000 : u === "adım" || u === "adim" ? total*0.75/1000 : null;
+  if (m.type === "duration" || isHours(m)){
+    const hours = isHours(m) ? total : total/60;
+    out.push(`${fmtNum(hours, 0)} saat: kesintisiz ${fmtNum(hours/24, 1)} gün`);
+    out.push(`${fmtNum(hours/2, 0)} uzun metrajlı film izleyecek kadar süre`);
+    out.push(`İstanbul–Ankara hızlı tren yolculuğunu ${fmtNum(hours/4.5, 0)} kez yapacak kadar zaman`);
+    if (hours >= 40) out.push(`${fmtNum(hours/40, 1)} haftalık tam zamanlı iş mesaisi`);
+  } else if (km != null){
+    if (u !== "km") out.push(`yaklaşık ${fmtNum(km, 0)} km yol`);
+    out.push(`${fmtNum(km/42.195, 1)} maraton`);
+    out.push(`İstanbul–Ankara arası (~450 km) ${fmtNum(km/450, 1)} kez`);
+    out.push(km >= 1600 ? `Türkiye'yi batıdan doğuya (~1.600 km) ${fmtNum(km/1600, 1)} kez boydan boya` : `Türkiye'yi batıdan doğuya geçmenin (~1.600 km) %${fmtNum(km/16, 0)}'i`);
+    out.push(`Dünya'nın çevresinin (40.075 km) %${fmtNum(km/400.75, 2)}'i`);
+  } else if (u === "kcal" || u === "kalori"){
+    out.push(`bir yetişkinin ${fmtNum(total/2000, 0)} günlük enerji ihtiyacı (2.000 kcal/gün)`);
+    out.push(`${fmtNum(total/285, 0)} dilim pizza (~285 kcal)`);
+  } else if (u === "sayfa"){
+    out.push(`${fmtNum(total/300, 1)} ortalama roman (300 sayfa)`);
+  } else if (u === "ml" || u === "l" || u === "litre" || u === "bardak"){
+    const L = u === "ml" ? total/1000 : u === "bardak" ? total*0.2 : total;
+    out.push(`${fmtNum(L)} litre`);
+    if (L >= 15) out.push(`${fmtNum(L/150, 1)} dolu küvet (~150 L)`);
+    if (L >= 2500) out.push(`olimpik bir yüzme havuzunun (2,5 milyon L) %${fmtNum(L/25000, 2)}'i`);
+  }
+  out.push(`yılın ${logged} gününde kayıt`);
+  return out;
+}
+function renderYear(){
+  const sec = $("#view-year");
+  const years = new Set([new Date().getFullYear()]);
+  for (const e of state.entries) years.add(+e[2].slice(0,4));
+  const ys = [...years].sort((a,b) => b-a);
+  if (!years.has(ui.year)) ui.year = ys[0];
+  const from = `${ui.year}-01-01`, to = `${ui.year}-12-31`;
+  const yEntries = state.entries.filter(e => e[2].startsWith(String(ui.year)));
+  const activeDays = new Set(yEntries.map(e => e[2])).size;
+  const sel = h("select", { id:"yearSel", "aria-label":"Yıl", style:"width:auto", onchange:e => { ui.year = +e.target.value; render(); } }, ys.map(y => h("option", { value: y, selected: y === ui.year }, y)));
+
+  const cards = state.metrics.map(m => {
+    const p = period(m, from, to);
+    if (p.value == null) return null;
+    const isSum = m.periodAgg === "sum";
+    const months = [];
+    for (let i = 0; i < 12; i++){ const s = `${ui.year}-${pad(i+1)}-01`; months.push(period(m, s, monthEnd(s)).value); }
+    const max = Math.max(1, ...months.filter(v => v != null));
+    const W = 240, H = 40, bw = W/12;
+    const svg = sv("svg", { viewBox:`0 0 ${W} ${H}`, preserveAspectRatio:"none", class:"spark", "aria-hidden":"true", style:"height:40px" });
+    months.forEach((v,i) => { const hg = v == null ? 1.5 : Math.max(1.5, v/max*(H-2)); const r = sv("rect", { x:i*bw + bw*0.15, width:bw*0.7, y:H-hg, height:hg, rx:1.5 }); r.style.fill = v == null ? "var(--line)" : `var(--${m.color})`; svg.append(r); });
+    return h("article", { class:"card" },
+      h("div", { class:"ttl" }, h("span", { class:"dot", style:`background:var(--${m.color})` }), h("h3", null, m.name)),
+      h("div", { class:"big" }, h("span", { class:"v" }, fmtVal(m, p.value, true)), h("span", { class:"l" }, isSum ? "bu yıl toplam" : "bu yıl günlük ortalama")),
+      svg,
+      h("div", { class:"meta" }, h("span", null, "Oca"), h("span", null, "Ara")),
+      h("ul", { class:"fun" }, (isSum ? comparisons(m, p.value, p.logged) : [`yılın ${p.logged} gününde kayıt`, p.best != null && m.type !== "yesno" ? `en yüksek gün: ${fmtVal(m, p.best)} (${labelDay(p.bestDate)})` : null].filter(Boolean)).map(t => h("li", null, t))));
+  }).filter(Boolean);
+
+  sec.replaceChildren(
+    h("div", { class:"yhead" }, h("div", null, h("h1", null, `${ui.year} özetin`), h("p", { class:"muted", style:"margin:.3em 0 0" }, "Bir yılda biriktirdiğin hacim, tanıdık ölçülerle.")), sel),
+    h("div", { class:"ytotals" },
+      h("div", null, h("span", { class:"num" }, fmtNum(activeDays, 0)), h("span", { class:"muted", style:"font-size:.82rem" }, "aktif gün")),
+      h("div", null, h("span", { class:"num" }, fmtNum(yEntries.length, 0)), h("span", { class:"muted", style:"font-size:.82rem" }, "giriş")),
+      h("div", null, h("span", { class:"num" }, fmtNum(state.metrics.length, 0)), h("span", { class:"muted", style:"font-size:.82rem" }, "metrik"))),
+    cards.length ? h("div", { class:"grid" }, cards) : h("div", { class:"empty" }, h("h3", null, "Bu yıl için kayıt yok"), h("p", { class:"muted", style:"margin:0" }, "Giriş ekledikçe yıllık özetin burada oluşur.")));
+}
+
+/* ---------- settings ---------- */
+function renderSettings(){ $("#backupText").value = JSON.stringify(state); updateStorageNote(); }
+$("#copyBackup").addEventListener("click", () => {
+  const ta = $("#backupText");
+  const fallback = () => { ta.focus(); ta.select(); toast("Metin seçildi; kopyalamak için Ctrl+C / ⌘C kullan."); };
+  try { navigator.clipboard.writeText(ta.value).then(() => toast("Yedek kopyalandı."), fallback); } catch { fallback(); }
+});
+$("#doImport").addEventListener("click", () => {
+  try {
+    const d = JSON.parse($("#importText").value);
+    if (!d || !Array.isArray(d.metrics) || !Array.isArray(d.entries)) throw 0;
+    state = { v:1, metrics:d.metrics, entries:d.entries };
+    persist(); $("#importText").value = ""; toast(`${d.metrics.length} metrik ve ${d.entries.length} giriş içe aktarıldı.`); render();
+  } catch { toast("Bu metin geçerli bir yedek değil. Yedekle bölümündeki metnin tamamını yapıştır."); }
+});
+armButton($("#wipeAll"), "Tümünü sil", () => { state = blank(); timers = {}; saveTimers(); persist(); toast("Tüm veriler silindi."); render(); });
+armButton($("#clearSamples"), "Örnekleri sil", () => {
+  const ids = new Set(state.metrics.filter(m => m.sample).map(m => m.id));
+  state.metrics = state.metrics.filter(m => !ids.has(m.id));
+  state.entries = state.entries.filter(e => !ids.has(e[1]));
+  persist(); toast("Örnek veriler silindi."); render();
+});
+function armButton(btn, label, action){
+  btn.addEventListener("click", () => {
+    if (btn.dataset.armed){ delete btn.dataset.armed; btn.textContent = label; btn.classList.remove("armed"); action(); return; }
+    btn.dataset.armed = "1"; btn.textContent = "Emin misin? Tekrar bas"; btn.classList.add("armed");
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; btn.classList.remove("armed"); }, 4000);
+  });
+}
+
+/* ---------- metric dialog ---------- */
+const mDlg = $("#metricDlg"); let editing = null;
+const DEFAULTS = {
+  number:   { unit:"", dayAgg:"sum", periodAgg:"sum", empty:"zero" },
+  duration: { unit:"dk", dayAgg:"sum", periodAgg:"sum", empty:"zero" },
+  yesno:    { unit:"gün", dayAgg:"sum", periodAgg:"sum", empty:"zero" },
+  scale:    { unit:"puan", dayAgg:"avg", periodAgg:"avg", empty:"none" },
+};
+$("#fColors").append(...COLORS.map((c,i) => h("label", null, h("input", { type:"radio", name:"color", value:c, "aria-label":`Renk ${i+1}` }), h("span", { style:`background:var(--${c})` }))));
+function applyDefaults(type){
+  const d = DEFAULTS[type];
+  $("#fUnit").value = d.unit; $("#fDayAgg").value = d.dayAgg; $("#fPerAgg").value = d.periodAgg; $("#fEmpty").value = d.empty;
+}
+$("#fType").addEventListener("change", e => { if (!editing) applyDefaults(e.target.value); });
+function openMetric(m){
+  editing = m;
+  $("#mdTitle").textContent = m ? "Metriği düzenle" : "Yeni metrik";
+  $("#fName").value = m ? m.name : "";
+  $("#fType").value = m ? m.type : "number";
+  if (m){ $("#fUnit").value = m.unit || ""; $("#fDayAgg").value = m.dayAgg; $("#fPerAgg").value = m.periodAgg; $("#fEmpty").value = m.empty; }
+  else applyDefaults("number");
+  $("#fFreq").value = m ? m.freq : "daily";
+  $("#fCat").value = m ? (m.category || "") : "";
+  $("#fTarget").value = m && m.target ? m.target : "";
+  $("#fTargetP").value = m ? m.targetPeriod : "day";
+  const col = m ? m.color : COLORS[state.metrics.length % COLORS.length];
+  mDlg.querySelectorAll('input[name=color]').forEach(r => r.checked = r.value === col);
+  $("#advanced").open = false;
+  const del = $("#mDelete"); del.hidden = !m; delete del.dataset.armed; del.textContent = "Metriği sil"; del.classList.remove("armed");
+  mDlg.showModal(); $("#fName").focus();
+}
+$("#addMetric").addEventListener("click", () => openMetric(null));
+$("#mCancel").addEventListener("click", () => mDlg.close());
+$("#mDelete").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Tüm girişleriyle silinsin mi?"; b.classList.add("armed"); return; }
+  const id = editing.id;
+  state.metrics = state.metrics.filter(x => x.id !== id);
+  state.entries = state.entries.filter(x => x[1] !== id);
+  delete timers[id]; saveTimers();
+  mDlg.close(); ui.detail = null; persist(); toast("Metrik silindi."); go("list");
+});
+$("#metricForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("#fName").value.trim();
+  if (!name){ toast("Metriğe bir ad ver."); $("#fName").focus(); return; }
+  const tRaw = parseFloat(String($("#fTarget").value).replace(",", "."));
+  const data = {
+    name, type: $("#fType").value, unit: $("#fUnit").value.trim(), freq: $("#fFreq").value,
+    category: $("#fCat").value.trim(), color: (mDlg.querySelector('input[name=color]:checked') || {}).value || "c1",
+    target: isFinite(tRaw) && tRaw > 0 ? tRaw : null, targetPeriod: $("#fTargetP").value,
+    dayAgg: $("#fDayAgg").value, periodAgg: $("#fPerAgg").value, empty: $("#fEmpty").value,
+  };
+  if (editing) Object.assign(editing, data);
+  else state.metrics.push({ id: uid(), created: Date.now(), ...data });
+  mDlg.close(); persist(); toast(editing ? "Metrik güncellendi." : `"${name}" eklendi.`); render();
+});
+
+/* ---------- entry dialog ---------- */
+const eDlg = $("#entryDlg"); let entryFor = null;
+$("#eScale").addEventListener("input", e => $("#eScaleOut").textContent = e.target.value);
+function openEntry(m){
+  entryFor = m;
+  $("#edTitle").textContent = m.name;
+  $("#eDate").value = today(); $("#eDate").max = today();
+  $("#gNum").hidden = !(m.type === "number" || m.type === "duration");
+  $("#gYes").hidden = m.type !== "yesno";
+  $("#gScale").hidden = m.type !== "scale";
+  $("#eValLbl").textContent = m.unit ? `Değer (${m.unit})` : "Değer";
+  $("#eVal").value = ""; $("#eYes").checked = true; $("#eScale").value = 5; $("#eScaleOut").textContent = "5";
+  eDlg.showModal();
+  if (!$("#gNum").hidden) $("#eVal").focus();
+}
+$("#eCancel").addEventListener("click", () => eDlg.close());
+$("#entryForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const m = entryFor, d = $("#eDate").value || today();
+  let v;
+  if (m.type === "yesno") v = $("#eYes").checked ? 1 : 0;
+  else if (m.type === "scale") v = +$("#eScale").value;
+  else { v = parseFloat(String($("#eVal").value).replace(",", ".")); if (!isFinite(v) || v < 0){ toast("Geçerli bir sayı gir."); $("#eVal").focus(); return; } }
+  eDlg.close(); addEntry(m, d, v); toast(`${m.name}: ${fmtVal(m, v)} eklendi.`);
+});
+
+/* ---------- toast ---------- */
+let toastT = null;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+/* ---------- boot ---------- */
+state = load();
+updateStorageNote();
+render();
+initCloud();
+})();
+</script>
+
+</body></html>
