@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>ugurdeepfeci</title>
+<title>Hacim — Kişisel Metrik Takibi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -32,12 +33,19 @@ h1{font-size:1.6rem}h2{font-size:1.2rem}h3{font-size:1rem}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:10px}
 .brand b{font-family:var(--display);font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
 .brand span{font-size:.8rem;color:var(--muted)}
 .tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:10px}
 .tabs button{border:0;background:none;color:var(--muted);font:500 .9rem var(--body);padding:7px 12px;border-radius:7px;cursor:pointer}
 .tabs button[aria-current="page"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.auth-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 .84rem var(--body);padding:7px 12px;border-radius:9px;cursor:pointer;max-width:210px}
+.auth-pill:hover{border-color:var(--muted)}
+.auth-pill .u-mail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--muted)}
+.sync-dot.ok{background:var(--good)}
+.sync-dot.busy{background:var(--warn)}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 .9rem var(--body);padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -107,15 +115,35 @@ svg.chart .tlabel{font:11px var(--body);fill:var(--warn)}
 .set{display:grid;gap:14px;max-width:720px}
 textarea{width:100%;min-height:110px;font:12px var(--mono);background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 /* dialog */
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);padding:0;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
-dialog::backdrop{background:rgba(10,14,20,.45)}
-dialog form{padding:20px;display:grid;gap:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);padding:0;width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto}
+dialog::backdrop{background:rgba(10,14,20,.55);backdrop-filter:blur(2px)}
+dialog form,.dlg-body{padding:20px;display:grid;gap:14px}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tpl-sec{display:grid;gap:8px}
+.tpl-lbl{font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:460px){.tpl-grid{grid-template-columns:1fr}}
+.tpl-card{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.tpl-card:hover{border-color:var(--accent);background:var(--bg)}
+.tpl-info{display:grid;gap:2px;min-width:0}
+.tpl-name{display:flex;align-items:center;gap:7px;font-weight:600;font-size:.88rem}
+.tpl-name .dot{margin-top:0;width:8px;height:8px}
+.tpl-sub{font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.tpl-add{font-size:.75rem;font-weight:600;color:var(--accent);white-space:nowrap}
+.or-div{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;margin:2px 0}
+.or-div::before,.or-div::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--sunk);padding:4px;border-radius:10px}
+.auth-tabs button{border:0;background:none;color:var(--muted);font:500 .88rem var(--body);padding:7px 10px;border-radius:7px;cursor:pointer}
+.auth-tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.auth-msg{font-size:.84rem;padding:9px 12px;border-radius:8px;background:var(--sunk);border:1px solid var(--line);color:var(--fg)}
+.auth-msg.err{border-color:var(--bad);color:var(--bad)}
+.auth-msg.ok{border-color:var(--good);color:var(--good)}
 .field{display:grid;gap:5px;min-width:0}
 .field label,.field .lbl{font-size:.8rem;font-weight:600;color:var(--muted)}
 .field small{font-size:.75rem;color:var(--muted)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:460px){.row2{grid-template-columns:1fr}}
-input[type=text],input[type=number],input[type=date],select{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],select{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
 input[type=range]{width:100%}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw label{position:relative;cursor:pointer}
@@ -137,11 +165,14 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header class="top">
     <div class="brand"><b>Hacim</b><span>kendi ölçütün, kendi eğilimin</span></div>
-    <nav class="tabs" aria-label="Bölümler">
-      <button type="button" data-view="list" aria-current="page">Metrikler</button>
-      <button type="button" data-view="year">Yıllık Özet</button>
-      <button type="button" data-view="settings">Ayarlar</button>
-    </nav>
+    <div class="top-r">
+      <nav class="tabs" aria-label="Bölümler">
+        <button type="button" data-view="list" aria-current="page">Metrikler</button>
+        <button type="button" data-view="year">Yıllık Özet</button>
+        <button type="button" data-view="settings">Ayarlar</button>
+      </nav>
+      <button type="button" class="auth-pill" id="authBtn">Giriş Yap / Kayıt Ol</button>
+    </div>
   </header>
 
   <div id="banner" class="banner" hidden>
@@ -165,7 +196,7 @@ details[open] summary{margin-bottom:12px}
     <section id="view-settings" hidden>
       <div class="head"><h1>Ayarlar</h1></div>
       <div class="set">
-        <div class="panel"><h3>Veriler nerede?</h3><p id="storageNote" class="muted" style="margin:.4em 0 0"></p></div>
+        <div class="panel"><h3>Veriler nerede?</h3><p id="storageNote" class="muted" style="margin:.4em 0 0"></p><div class="actions" id="storageActions" style="margin-top:10px" hidden></div></div>
         <div class="panel">
           <h3>Yedekle</h3>
           <p class="muted" style="margin:.4em 0 .8em">Bu metni kopyalayıp sakla; başka bir cihazda "İçe aktar" ile geri yükleyebilirsin.</p>
@@ -190,34 +221,53 @@ details[open] summary{margin-bottom:12px}
 
 <dialog id="metricDlg" aria-labelledby="mdTitle">
   <form id="metricForm" novalidate>
-    <h2 id="mdTitle">Yeni metrik</h2>
-    <div class="field"><label for="fName">Ad</label><input type="text" id="fName" maxlength="40" placeholder="ör. Ders çalışma" required></div>
+    <div class="dlg-head">
+      <h2 id="mdTitle">Yeni metrik</h2>
+      <button type="button" class="btn small ghost" id="mCloseX" aria-label="Kapat">✕</button>
+    </div>
+
+    <div class="tpl-sec" id="tplSection">
+      <span class="tpl-lbl">Hızlı Şablonlar — Tek Tıkla Ekle</span>
+      <div class="tpl-grid" id="tplGrid"></div>
+      <div class="or-div">veya özel metrik oluştur</div>
+    </div>
+
+    <div class="field">
+      <label for="fName">Metrik Adı</label>
+      <input type="text" id="fName" maxlength="40" placeholder="ör. Sayfa okuma, Ders süresi, Ağırlık…" required>
+    </div>
     <div class="row2">
-      <div class="field"><label for="fType">Değer tipi</label>
+      <div class="field">
+        <label for="fUnit">Ölçüm Birimi</label>
+        <input type="text" id="fUnit" list="units" maxlength="16" placeholder="ör. sayfa, dk, L, kg">
+      </div>
+      <div class="field">
+        <label for="fType">Veri Tipi</label>
         <select id="fType">
-          <option value="number">Sayı (km, sayfa, kcal…)</option>
-          <option value="duration">Süre</option>
+          <option value="number">Sayı (km, sayfa, L…)</option>
+          <option value="duration">Süre (kronometreli)</option>
           <option value="yesno">Evet / hayır</option>
           <option value="scale">Ölçek (1–10)</option>
-        </select></div>
-      <div class="field"><label for="fUnit">Birim</label><input type="text" id="fUnit" list="units" maxlength="16" placeholder="km"></div>
+        </select>
+      </div>
     </div>
-    <datalist id="units"><option value="dk"><option value="sa"><option value="km"><option value="kcal"><option value="sayfa"><option value="ml"><option value="bardak"><option value="adım"><option value="kg"><option value="tekrar"></datalist>
-    <div class="row2">
-      <div class="field"><label for="fFreq">Sıklık</label>
-        <select id="fFreq"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="free">Serbest</option></select></div>
-      <div class="field"><label for="fCat">Kategori</label><input type="text" id="fCat" list="cats" maxlength="24" placeholder="Akademik, Spor…"></div>
-    </div>
-    <datalist id="cats"><option value="Akademik"><option value="Spor"><option value="Beslenme"><option value="Kişisel gelişim"><option value="Verimlilik"></datalist>
-    <div class="field"><span class="lbl" id="swLbl">Renk</span><div class="sw" id="fColors" role="radiogroup" aria-labelledby="swLbl"></div></div>
-    <div class="row2">
-      <div class="field"><label for="fTarget">Hedef (isteğe bağlı)</label><input type="number" id="fTarget" min="0" step="any" placeholder="ör. 120"></div>
-      <div class="field"><label for="fTargetP">Hedef dönemi</label>
-        <select id="fTargetP"><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select></div>
-    </div>
+    <datalist id="units"><option value="L"><option value="ml"><option value="bardak"><option value="adım"><option value="km"><option value="dk"><option value="sa"><option value="sayfa"><option value="kcal"><option value="kg"><option value="tekrar"></datalist>
+
     <details id="advanced">
-      <summary>Hesaplama ayarları</summary>
+      <summary>Gelişmiş Ayarlar (İsteğe Bağlı)</summary>
       <div style="display:grid;gap:12px">
+        <div class="row2">
+          <div class="field"><label for="fTarget">Hedef (isteğe bağlı)</label><input type="number" id="fTarget" min="0" step="any" placeholder="ör. 120"></div>
+          <div class="field"><label for="fTargetP">Hedef dönemi</label>
+            <select id="fTargetP"><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="fFreq">Sıklık</label>
+            <select id="fFreq"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="free">Serbest</option></select></div>
+          <div class="field"><label for="fCat">Kategori</label><input type="text" id="fCat" list="cats" maxlength="24" placeholder="Akademik, Spor…"></div>
+        </div>
+        <datalist id="cats"><option value="Akademik"><option value="Spor"><option value="Beslenme"><option value="Kişisel gelişim"><option value="Verimlilik"></datalist>
+        <div class="field"><span class="lbl" id="swLbl">Renk</span><div class="sw" id="fColors" role="radiogroup" aria-labelledby="swLbl"></div></div>
         <div class="row2">
           <div class="field"><label for="fDayAgg">Gün içindeki girişler</label>
             <select id="fDayAgg"><option value="sum">Toplanır</option><option value="avg">Ortalaması alınır</option><option value="last">Son değer geçerli</option></select>
@@ -247,6 +297,49 @@ details[open] summary{margin-bottom:12px}
     <div class="field" id="gScale" hidden><label for="eScale">Puan: <output id="eScaleOut" class="num">5</output> / 10</label><input type="range" id="eScale" min="1" max="10" value="5"></div>
     <div class="dlg-actions"><div class="r"><button type="button" class="btn" id="eCancel">Vazgeç</button><button type="submit" class="btn primary">Ekle</button></div></div>
   </form>
+</dialog>
+
+<dialog id="authDlg" aria-labelledby="adTitle">
+  <div class="dlg-body" id="authGuestPane">
+    <div class="dlg-head">
+      <h2 id="adTitle">Bulut Hesabı</h2>
+      <button type="button" class="btn small ghost" id="aCloseX" aria-label="Kapat">✕</button>
+    </div>
+    <p class="muted" style="margin:0;font-size:.88rem">Hesabına giriş yaptığında metriklerin ve kayıtların bulutta güvenle saklanır, tüm cihazlarında eşitlenir.</p>
+    <div class="auth-tabs" role="tablist">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Giriş Yap</button>
+      <button type="button" role="tab" id="tabSignup" aria-selected="false">Kayıt Ol</button>
+    </div>
+    <form id="authForm" style="padding:0" novalidate>
+      <div class="field"><label for="aEmail">E-posta</label><input type="email" id="aEmail" autocomplete="email" placeholder="ornek@eposta.com" required></div>
+      <div class="field"><label for="aPass">Şifre</label><input type="password" id="aPass" autocomplete="current-password" minlength="6" placeholder="En az 6 karakter" required></div>
+      <div id="authMsg" class="auth-msg" hidden></div>
+      <div class="dlg-actions">
+        <div class="r">
+          <button type="button" class="btn" id="aCancel">Misafir devam et</button>
+          <button type="submit" class="btn primary" id="aSubmit">Giriş Yap</button>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="dlg-body" id="authUserPane" hidden>
+    <div class="dlg-head">
+      <h2>Hesabım</h2>
+      <button type="button" class="btn small ghost" id="uCloseX" aria-label="Kapat">✕</button>
+    </div>
+    <div class="panel" style="margin:0">
+      <div class="muted" style="font-size:.78rem">Giriş yapılan e-posta</div>
+      <div id="uEmail" style="font-weight:600;margin-top:2px;overflow-wrap:anywhere"></div>
+      <div id="uSyncText" class="muted" style="font-size:.82rem;margin-top:6px"></div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="btnLogout">Çıkış Yap</button>
+      <div class="r">
+        <button type="button" class="btn" id="btnSyncNow">Şimdi Eşitle</button>
+        <button type="button" class="btn primary" id="uDone">Tamam</button>
+      </div>
+    </div>
+  </div>
 </dialog>
 
 <div id="toast" role="status" hidden></div>
@@ -296,7 +389,7 @@ const longDate = s => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.ge
 /* ---------- number formatting ---------- */
 function fmtNum(v, maxFrac){
   if (v == null || !isFinite(v)) return "—";
-  const f = maxFrac != null ? maxFrac : (Math.abs(v) < 10 ? 1 : 0);
+  const f = maxFrac != null ? maxFrac : (Math.abs(v) < 10 ? 2 : 0);
   return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: f }).format(v);
 }
 function isMinutes(m){ const u = (m.unit||"").toLowerCase().trim(); return m.type === "duration" && (u === "dk" || u === "dakika" || u === "min" || u === ""); }
@@ -312,53 +405,158 @@ function fmtVal(m, v, isPeriod){
   return `${fmtNum(v)}${m.unit ? " " + m.unit : ""}`;
 }
 
-/* ---------- state ---------- */
+/* ---------- state & Supabase cloud sync ---------- */
+// Supabase proje bilgilerini aşağıya yapıştır (Settings -> API ekranından alınır)
+const SUPABASE_URL = "https://xdsviqstsjmvmodiydwb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_uBUysrGOIsJIxnm7n98wMA_s53_pqvS";
+const isSupabaseConfigured = () => SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("BURAYA_") && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_ANON_KEY.includes("BURAYA_");
+
 // entries: [id, metricId, "YYYY-MM-DD", value, timestamp]
-let state, IDX = new Map(), cloud = null, saveTimer = null, saving = Promise.resolve();
+let state, IDX = new Map(), sb = null, currentUser = null, loadedUserId = null;
+let saveTimer = null, saving = Promise.resolve(), syncStatus = "idle"; // idle | busy | ok | err
 const blank = () => ({ v:1, metrics:[], entries:[] });
 const uid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-function load(){
-  try { const raw = localStorage.getItem(KEY); if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)) return d; } } catch {}
-  return seed();
+const userStorageKey = () => currentUser ? `${KEY}.${currentUser.id}` : KEY;
+
+function load(useGuestOnly){
+  const k = useGuestOnly ? KEY : userStorageKey();
+  try { const raw = localStorage.getItem(k); if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)) return d; } } catch {}
+  return useGuestOnly ? seed() : blank();
 }
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
-  if (cloud){
+  try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
+  if (sb && currentUser){
+    setSyncStatus("busy");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const snapshot = JSON.parse(JSON.stringify(state));
-      saving = saving.then(() => cloud.set(snapshot)).catch(() => {
-        cloud = null; updateStorageNote();
-        toast("Hesabına kaydedilemedi; veriler bu tarayıcıda saklanmaya devam ediyor.");
+      const targetUid = currentUser.id;
+      saving = saving.then(() => saveCloudState(targetUid, snapshot)).then(() => {
+        if (currentUser && currentUser.id === targetUid) setSyncStatus("ok");
+      }).catch(() => {
+        if (currentUser && currentUser.id === targetUid) setSyncStatus("err");
+        toast("Buluta kaydedilemedi; veriler yerel önbellekte korundu.");
       });
-    }, 700);
+    }, 650);
   }
 }
-async function initCloud(){
+async function saveCloudState(userId, snapshot){
+  const { error } = await sb.from("user_data").upsert({
+    user_id: userId,
+    state: snapshot,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (error) throw error;
+}
+function mergeStates(cloudState, localState){
+  const customMetrics = localState.metrics.filter(m => !m.sample);
+  const customMetricIds = new Set(customMetrics.map(m => m.id));
+  const customEntries = localState.entries.filter(e => customMetricIds.has(e[1]));
+  if (!customMetrics.length) return cloudState;
+  const cIds = new Set(cloudState.metrics.map(m => m.id));
+  const eIds = new Set(cloudState.entries.map(e => e[0]));
+  const merged = {
+    v: 1,
+    metrics: [...cloudState.metrics, ...customMetrics.filter(m => !cIds.has(m.id))],
+    entries: [...cloudState.entries, ...customEntries.filter(e => !eIds.has(e[0]))],
+  };
+  return merged;
+}
+async function syncUserFromCloud(user){
+  if (!sb || !user) return;
+  setSyncStatus("busy");
   try {
-    if (!window.claude || !window.claude.use) return;
-    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
-    if (!db || !user) return;
-    const id = await user.id();
-    if (!id) return;
-    const ref = db.doc("data/users/" + id + "/state");
-    const snap = await Promise.race([ref.get(), new Promise((_,rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
-    cloud = ref;
-    if (snap.exists){
-      const d = snap.data();
-      if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)){
-        state = JSON.parse(JSON.stringify(d));
-        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
-        render();
-      }
+    const { data, error } = await sb.from("user_data").select("state").eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    const cloudData = data && data.state && Array.isArray(data.state.metrics) && Array.isArray(data.state.entries) ? data.state : null;
+    if (cloudData){
+      const guestSnapshot = state || load(true);
+      const merged = mergeStates(cloudData, guestSnapshot);
+      const changed = merged.metrics.length !== cloudData.metrics.length || merged.entries.length !== cloudData.entries.length;
+      state = JSON.parse(JSON.stringify(merged));
+      try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
+      if (changed) await saveCloudState(user.id, state);
+    } else {
+      const initial = (state && (state.metrics.some(m => !m.sample) || !state.metrics.length)) ? state : load(true);
+      state = JSON.parse(JSON.stringify(initial));
+      try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
+      await saveCloudState(user.id, state);
     }
-    updateStorageNote();
+    setSyncStatus("ok");
+    render();
+  } catch {
+    setSyncStatus("err");
+    toast("Bulut verileri yüklenemedi; yerel kopya gösteriliyor.");
+  }
+}
+function setSyncStatus(st){
+  syncStatus = st;
+  renderAuthButton();
+  updateStorageNote();
+}
+function renderAuthButton(){
+  const btn = $("#authBtn");
+  if (!btn) return;
+  btn.replaceChildren();
+  if (currentUser){
+    const dotClass = syncStatus === "ok" ? "sync-dot ok" : syncStatus === "busy" ? "sync-dot busy" : "sync-dot";
+    btn.append(h("span", { class: dotClass, "aria-hidden":"true" }), h("span", { class:"u-mail" }, currentUser.email || "Hesabım"));
+    btn.title = `${currentUser.email || "Hesabım"} — Hesap ve eşitleme ayarları`;
+  } else {
+    btn.textContent = "Giriş Yap / Kayıt Ol";
+    btn.title = "Bulut eşitleme için giriş yap veya kayıt ol";
+  }
+}
+function initSupabase(){
+  renderAuthButton();
+  if (!isSupabaseConfigured() || !window.supabase || !window.supabase.createClient) return;
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb.auth.onAuthStateChange((event, session) => {
+      const user = session ? session.user : null;
+      if (user){
+        const isNewUser = loadedUserId !== user.id;
+        currentUser = user;
+        renderAuthButton();
+        updateStorageNote();
+        if (isNewUser){
+          loadedUserId = user.id;
+          syncUserFromCloud(user);
+        }
+      } else {
+        const wasSignedIn = currentUser !== null || loadedUserId !== null;
+        currentUser = null;
+        loadedUserId = null;
+        setSyncStatus("idle");
+        if (wasSignedIn){
+          state = load(true);
+          render();
+        }
+      }
+    });
   } catch {}
 }
 function updateStorageNote(){
-  $("#storageNote").textContent = cloud
-    ? "Verilerin Claude hesabına bağlı olarak kaydediliyor; bu sayfayı açtığın her cihazda görünür. Yalnızca sen görebilirsin."
-    : "Verilerin bu tarayıcıda saklanıyor. Başka bir cihaza geçmek veya tarayıcı verilerini silmeden önce Yedekle bölümünden yedek al.";
+  const note = $("#storageNote"), acts = $("#storageActions");
+  if (currentUser){
+    const syncDesc = syncStatus === "busy" ? "Eşitleniyor…" : syncStatus === "err" ? "Son eşitlemede hata oluştu." : "Bulutla eşitlendi.";
+    note.textContent = `Verilerin ${currentUser.email} hesabıyla Supabase bulutunda saklanıyor (${syncDesc}) Giriş yaptığın her cihazda yalnızca sen görebilirsin.`;
+    if (acts){
+      acts.hidden = false;
+      acts.replaceChildren(
+        h("button", { type:"button", class:"btn small", onclick:() => syncUserFromCloud(currentUser) }, "Şimdi eşitle"),
+        h("button", { type:"button", class:"btn small danger", onclick:() => signOutUser() }, "Çıkış yap")
+      );
+    }
+  } else {
+    note.textContent = isSupabaseConfigured()
+      ? "Misafir modundasın: verilerin yalnızca bu tarayıcıda (localStorage) saklanıyor. Cihazlar arasında eşitlemek için sağ üstten Giriş Yap / Kayıt Ol."
+      : "Verilerin bu tarayıcıda (localStorage) saklanıyor. Bulut hesap sistemi için index.html içindeki Supabase URL ve Anon Key alanlarını doldurman gerekir.";
+    if (acts){
+      acts.hidden = false;
+      acts.replaceChildren(h("button", { type:"button", class:"btn small primary", onclick:() => openAuthModal("login") }, "Giriş Yap / Kayıt Ol"));
+    }
+  }
 }
 
 function index(){
@@ -778,7 +976,7 @@ function armButton(btn, label, action){
   });
 }
 
-/* ---------- metric dialog ---------- */
+/* ---------- metric dialog & quick templates ---------- */
 const mDlg = $("#metricDlg"); let editing = null;
 const DEFAULTS = {
   number:   { unit:"", dayAgg:"sum", periodAgg:"sum", empty:"zero" },
@@ -786,6 +984,27 @@ const DEFAULTS = {
   yesno:    { unit:"gün", dayAgg:"sum", periodAgg:"sum", empty:"zero" },
   scale:    { unit:"puan", dayAgg:"avg", periodAgg:"avg", empty:"none" },
 };
+const TEMPLATES = [
+  { name:"Günlük Su Tüketimi", unit:"L",    type:"number", freq:"daily",  category:"Beslenme", color:"c1", target:2.5,   targetPeriod:"day",  dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"2,5 L / gün" },
+  { name:"Adım Sayısı",        unit:"adım", type:"number", freq:"daily",  category:"Spor",     color:"c3", target:10000, targetPeriod:"day",  dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"10.000 adım / gün" },
+  { name:"Koşu Kilometresi",   unit:"km",   type:"number", freq:"weekly", category:"Spor",     color:"c4", target:15,    targetPeriod:"week", dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"15 km / hafta" },
+  { name:"Yürüme Kilometresi", unit:"km",   type:"number", freq:"daily",  category:"Spor",     color:"c2", target:5,     targetPeriod:"day",  dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"5 km / gün" },
+];
+$("#tplGrid").append(...TEMPLATES.map(tpl =>
+  h("button", { type:"button", class:"tpl-card", onclick:() => addFromTemplate(tpl) },
+    h("span", { class:"tpl-info" },
+      h("span", { class:"tpl-name" }, h("span", { class:"dot", style:`background:var(--${tpl.color})` }), tpl.name),
+      h("span", { class:"tpl-sub" }, tpl.sub)),
+    h("span", { class:"tpl-add" }, "+ Ekle"))
+));
+function addFromTemplate(tpl){
+  const { sub, ...data } = tpl;
+  state.metrics.push({ id: uid(), created: Date.now(), ...data });
+  mDlg.close();
+  persist();
+  toast(`"${tpl.name}" eklendi.`);
+  render();
+}
 $("#fColors").append(...COLORS.map((c,i) => h("label", null, h("input", { type:"radio", name:"color", value:c, "aria-label":`Renk ${i+1}` }), h("span", { style:`background:var(--${c})` }))));
 function applyDefaults(type){
   const d = DEFAULTS[type];
@@ -795,6 +1014,7 @@ $("#fType").addEventListener("change", e => { if (!editing) applyDefaults(e.targ
 function openMetric(m){
   editing = m;
   $("#mdTitle").textContent = m ? "Metriği düzenle" : "Yeni metrik";
+  $("#tplSection").hidden = !!m;
   $("#fName").value = m ? m.name : "";
   $("#fType").value = m ? m.type : "number";
   if (m){ $("#fUnit").value = m.unit || ""; $("#fDayAgg").value = m.dayAgg; $("#fPerAgg").value = m.periodAgg; $("#fEmpty").value = m.empty; }
@@ -811,6 +1031,7 @@ function openMetric(m){
 }
 $("#addMetric").addEventListener("click", () => openMetric(null));
 $("#mCancel").addEventListener("click", () => mDlg.close());
+$("#mCloseX").addEventListener("click", () => mDlg.close());
 $("#mDelete").addEventListener("click", e => {
   const b = e.currentTarget;
   if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Tüm girişleriyle silinsin mi?"; b.classList.add("armed"); return; }
@@ -862,15 +1083,108 @@ $("#entryForm").addEventListener("submit", e => {
   eDlg.close(); addEntry(m, d, v); toast(`${m.name}: ${fmtVal(m, v)} eklendi.`);
 });
 
+/* ---------- auth dialog ---------- */
+const aDlg = $("#authDlg"); let authMode = "login";
+function setAuthMode(mode){
+  authMode = mode;
+  $("#tabLogin").setAttribute("aria-selected", String(mode === "login"));
+  $("#tabSignup").setAttribute("aria-selected", String(mode === "signup"));
+  $("#aPass").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("#aSubmit").textContent = mode === "login" ? "Giriş Yap" : "Kayıt Ol";
+  showAuthMsg("", "");
+}
+function showAuthMsg(text, kind){
+  const el = $("#authMsg");
+  if (!text){ el.hidden = true; el.textContent = ""; el.className = "auth-msg"; return; }
+  el.textContent = text;
+  el.className = "auth-msg" + (kind ? " " + kind : "");
+  el.hidden = false;
+}
+function translateAuthError(msg){
+  const m = String(msg || "").toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-posta veya şifre hatalı.";
+  if (m.includes("email not confirmed")) return "E-posta adresini doğrulaman gerekiyor. Gelen kutunu kontrol et.";
+  if (m.includes("user already registered")) return "Bu e-posta adresiyle zaten bir hesap var.";
+  if (m.includes("password should be at least")) return "Şifre en az 6 karakter olmalı.";
+  if (m.includes("unable to validate email") || m.includes("invalid format")) return "Geçerli bir e-posta adresi gir.";
+  if (m.includes("rate limit") || m.includes("too many requests")) return "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.";
+  return msg || "Bir hata oluştu; tekrar dene.";
+}
+function openAuthModal(mode){
+  if (currentUser){
+    $("#authGuestPane").hidden = true;
+    $("#authUserPane").hidden = false;
+    $("#uEmail").textContent = currentUser.email || "";
+    $("#uSyncText").textContent = syncStatus === "busy" ? "Durum: Bulutla eşitleniyor…" : syncStatus === "err" ? "Durum: Eşitlemede sorun oluştu." : "Durum: Verilerin bulutla eşitlendi.";
+    aDlg.showModal();
+    return;
+  }
+  $("#authGuestPane").hidden = false;
+  $("#authUserPane").hidden = true;
+  setAuthMode(mode || "login");
+  if (!isSupabaseConfigured()) showAuthMsg("Henüz Supabase bağlantısı ayarlanmamış. Misafir modunda devam edebilir veya index.html içindeki Supabase URL ve Anon Key bilgilerini doldurabilirsin.", "err");
+  aDlg.showModal();
+  $("#aEmail").focus();
+}
+async function signOutUser(){
+  if (!sb) return;
+  await sb.auth.signOut();
+  aDlg.close();
+  toast("Çıkış yapıldı; misafir moduna geçildi.");
+}
+$("#authBtn").addEventListener("click", () => openAuthModal("login"));
+$("#tabLogin").addEventListener("click", () => setAuthMode("login"));
+$("#tabSignup").addEventListener("click", () => setAuthMode("signup"));
+$("#aCancel").addEventListener("click", () => aDlg.close());
+$("#aCloseX").addEventListener("click", () => aDlg.close());
+$("#uCloseX").addEventListener("click", () => aDlg.close());
+$("#uDone").addEventListener("click", () => aDlg.close());
+$("#btnLogout").addEventListener("click", () => signOutUser());
+$("#btnSyncNow").addEventListener("click", async () => { if (currentUser){ await syncUserFromCloud(currentUser); aDlg.close(); toast("Bulut verileri eşitlendi."); } });
+$("#authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!sb){
+    showAuthMsg(isSupabaseConfigured() ? "Supabase istemcisi yüklenemedi. İnternet bağlantını kontrol et." : "Supabase URL ve Anon Key henüz koda eklenmemiş.", "err");
+    return;
+  }
+  const email = $("#aEmail").value.trim(), password = $("#aPass").value;
+  if (!email){ showAuthMsg("E-posta adresini gir.", "err"); $("#aEmail").focus(); return; }
+  if (password.length < 6){ showAuthMsg("Şifre en az 6 karakter olmalı.", "err"); $("#aPass").focus(); return; }
+  const btn = $("#aSubmit");
+  btn.disabled = true;
+  showAuthMsg("İşlem yapılıyor…", "");
+  try {
+    if (authMode === "login"){
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      aDlg.close();
+      toast("Hoş geldin! Verilerin eşitleniyor.");
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data.session){
+        aDlg.close();
+        toast("Hesabın oluşturuldu ve giriş yapıldı.");
+      } else {
+        showAuthMsg("Kayıt başarılı! E-posta kutuna gelen doğrulama bağlantısına tıkladıktan sonra giriş yapabilirsin.", "ok");
+      }
+    }
+  } catch (err){
+    showAuthMsg(translateAuthError(err && err.message), "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 /* ---------- toast ---------- */
 let toastT = null;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
 
 /* ---------- boot ---------- */
-state = load();
+state = load(true);
 updateStorageNote();
 render();
-initCloud();
+initSupabase();
 })();
 </script>
 
