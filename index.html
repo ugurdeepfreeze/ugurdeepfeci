@@ -1280,6 +1280,67 @@ state = load(true);
 updateStorageNote();
 render();
 initSupabase();
+
+/* === TESTER WELCOME MODAL START === */
+(() => {
+  const TESTER_SEEN_KEY = "hacim_tester_welcome_seen_v1";
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #testerDlg{width:min(580px,calc(100vw - 28px));border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:0;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+    #testerDlg::backdrop{background:rgba(10,14,20,.65);backdrop-filter:blur(4px)}
+    .tw-wrap{padding:24px;display:grid;gap:14px}
+    .tw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .tw-head h2{font-family:var(--display);font-size:1.25rem;line-height:1.35;margin:0}
+    .tw-p{margin:0;font-size:.94rem;line-height:1.68;color:var(--fg)}
+    .tw-note{background:var(--sunk);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:.89rem;line-height:1.62;color:var(--fg)}
+    .tw-sign{text-align:right;font-family:var(--mono);font-size:.88rem;font-weight:500;color:var(--muted);margin-top:2px}
+    .tw-foot{display:flex;justify-content:flex-end;padding-top:4px}
+    @media (max-width:480px){.tw-wrap{padding:18px;gap:12px}.tw-head h2{font-size:1.12rem}.tw-p{font-size:.9rem}}
+  `;
+  document.head.append(style);
+
+  const dlg = h("dialog", { id:"testerDlg", "aria-labelledby":"twTitle" },
+    h("div", { class:"tw-wrap" },
+      h("div", { class:"tw-head" },
+        h("h2", { id:"twTitle" }, "Hoş Geldin, İlk Test Kullanıcımız 👋"),
+        h("button", { type:"button", class:"btn small ghost", "aria-label":"Kapat", onclick:() => dismissTester() }, "✕")),
+      h("p", { class:"tw-p" }, "Tebrikler, ismi henüz belli olmayan yeni projemde tester olmaya hak kazandığın için çok şanslısın. Şakayı bir kenara bırakırsam: Bu proje ileride daha büyük ve önemli fonksiyonlara da sahip olacak ancak şu an temellerini iyi atmam için geri bildirimlerine ihtiyacım var."),
+      h("p", { class:"tw-p" }, "Şu anki mantığımız hayatında takip etmek, uzun vadede gelişimini ve toplam üretimini görmeni sağlayacak metrikler oluşturmak. Senden beklediğim şey kendi hayatında sıklıkla yaptığın herhangi bir şey için yeni bir takip sayfası oluşturmak ve ölçüm birimine göre o şeye harcadığın iş hacmini girmen. Örneğin kitap okuma ve okuma saatini düşünelim, her kitap okuduğun gün, kitap okuma takip metriğinde okuduğun saat sayısını girmen bile fazlasıyla yardımcı olur. En az bir, mümkünse birkaç takip sayfası açarsan süper olur. Kullanımından sonra bana pratiklik, görsel, sistemsel ve aklına gelen başka konularda geri bildirim sağlarsan çok sevinirim."),
+      h("div", { class:"tw-note" }, "Not: Takip ettiğin şey veya şeyleri bana söylersen çok sevinirim. Takip edecek bir şey bulamıyorsan da takip edilmeyen herhangi bir şey için sadece rastgele, günde 5 dakikanı ayırıp girdi yapacağın bir alan söyleyebilirim sana. Teşekkürler."),
+      h("div", { class:"tw-sign" }, "-ugurdeepfreeze"),
+      h("div", { class:"tw-foot" },
+        h("button", { type:"button", class:"btn primary", id:"twOk", onclick:() => dismissTester() }, "Anladım, Başlayalım"))
+    )
+  );
+  document.body.append(dlg);
+
+  function dismissTester(){
+    try { localStorage.setItem(TESTER_SEEN_KEY, "1"); } catch {}
+    if (dlg.open) dlg.close();
+  }
+  function openTester(){
+    if (!dlg.open) dlg.showModal();
+  }
+  dlg.addEventListener("cancel", () => {
+    try { localStorage.setItem(TESTER_SEEN_KEY, "1"); } catch {}
+  });
+
+  const setBox = $("#view-settings .set");
+  if (setBox){
+    setBox.append(
+      h("div", { class:"panel" },
+        h("h3", null, "Tester Karşılama Notu"),
+        h("p", { class:"muted", style:"margin:.4em 0 .8em" }, "İlk açılışta gösterilen bilgilendirme mesajını tekrar görüntüleyebilirsin."),
+        h("button", { type:"button", class:"btn small", id:"reopenTesterBtn", onclick:() => openTester() }, "Tester Notunu Göster"))
+    );
+  }
+
+  let seen = false;
+  try { seen = !!localStorage.getItem(TESTER_SEEN_KEY); } catch {}
+  if (!seen) openTester();
+})();
+/* === TESTER WELCOME MODAL END === */
 })();
 </script>
 
