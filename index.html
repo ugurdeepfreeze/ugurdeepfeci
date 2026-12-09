@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bar{height:6px;border-radius:99px;background:var(--sunk);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.meta .vol{color:var(--fg);font-weight:500}
 .spark{width:100%;height:34px;display:block}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .timer-on{border-color:var(--bad);color:var(--bad)}
@@ -144,6 +145,16 @@ dialog form,.dlg-body{padding:20px;display:grid;gap:14px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:460px){.row2{grid-template-columns:1fr}}
 input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],select{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.unit-wrap{position:relative}
+.unit-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:164px;overflow-y:auto;padding:4px;display:grid;gap:2px}
+.unit-drop[hidden]{display:none}
+.unit-drop button{border:0;background:none;color:var(--fg);text-align:left;font:14px var(--body);padding:6px 9px;border-radius:6px;cursor:pointer}
+.unit-drop button:hover,.unit-drop button:focus-visible{background:var(--sunk);outline:none}
+.unit-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.unit-chip{border:1px solid var(--line);background:var(--sunk);color:var(--muted);font:500 .76rem var(--mono);padding:3px 8px;border-radius:99px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.unit-chip:hover{border-color:var(--muted);color:var(--fg)}
+.unit-chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
 input[type=range]{width:100%}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw label{position:relative;cursor:pointer}
@@ -239,7 +250,11 @@ details[open] summary{margin-bottom:12px}
     <div class="row2">
       <div class="field">
         <label for="fUnit">Ölçüm Birimi</label>
-        <input type="text" id="fUnit" list="units" maxlength="16" placeholder="ör. sayfa, dk, L, kg">
+        <div class="unit-wrap">
+          <input type="text" id="fUnit" autocomplete="off" maxlength="16" placeholder="ör. sayfa, dk, L, kg">
+          <div class="unit-drop" id="unitDrop" role="listbox" aria-label="Birim önerileri" hidden></div>
+        </div>
+        <div class="unit-chips" id="unitChips" aria-label="Hazır birimler"></div>
       </div>
       <div class="field">
         <label for="fType">Veri Tipi</label>
@@ -251,19 +266,18 @@ details[open] summary{margin-bottom:12px}
         </select>
       </div>
     </div>
-    <datalist id="units"><option value="L"><option value="ml"><option value="bardak"><option value="adım"><option value="km"><option value="dk"><option value="sa"><option value="sayfa"><option value="kcal"><option value="kg"><option value="tekrar"></datalist>
 
     <details id="advanced">
       <summary>Gelişmiş Ayarlar (İsteğe Bağlı)</summary>
       <div style="display:grid;gap:12px">
         <div class="row2">
-          <div class="field"><label for="fTarget">Hedef (isteğe bağlı)</label><input type="number" id="fTarget" min="0" step="any" placeholder="ör. 120"></div>
-          <div class="field"><label for="fTargetP">Hedef dönemi</label>
-            <select id="fTargetP"><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select></div>
-        </div>
-        <div class="row2">
           <div class="field"><label for="fFreq">Sıklık</label>
             <select id="fFreq"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="free">Serbest</option></select></div>
+          <div class="field"><label for="fTargetP">Hedef dönemi</label>
+            <select id="fTargetP"><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option><option value="none" hidden>Hedef yok / Serbest</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="fTarget">Hedef (isteğe bağlı)</label><input type="number" id="fTarget" min="0" step="any" placeholder="ör. 120"></div>
           <div class="field"><label for="fCat">Kategori</label><input type="text" id="fCat" list="cats" maxlength="24" placeholder="Akademik, Spor…"></div>
         </div>
         <datalist id="cats"><option value="Akademik"><option value="Spor"><option value="Beslenme"><option value="Kişisel gelişim"><option value="Verimlilik"></datalist>
@@ -719,7 +733,16 @@ function renderList(){
     const cp = currentPeriod(m);
     const p = period(m, cp.from, cp.to);
     const v = cp.key === "day" ? dayVal(m, cp.from) : p.value;
+    const t = today();
+    const p14 = period(m, addDays(t, -13), t);
+    const p7 = period(m, weekStart(t), t);
     const st = streak(m);
+    const volLabel = m.type === "scale"
+      ? `Son 14g Ort: ${fmtVal(m, p14.avg, true)}`
+      : `Son 14g Hacim: ${p14.sum != null ? (m.type === "yesno" ? fmtNum(p14.sum, 0) + " gün" : fmtVal(m, p14.sum, true)) : "—"}`;
+    const weekSub = cp.key === "day" && m.type !== "scale" && p7.sum != null
+      ? `Haftalık: ${m.type === "yesno" ? fmtNum(p7.sum,0) + " gün" : fmtVal(m, p7.sum, true)}`
+      : null;
     const kids = [
       h("button", { type:"button", class:"card-top", onclick:() => { ui.detail = m.id; go("detail"); }, "aria-label": `${m.name} ayrıntıları` },
         h("div", { class:"ttl" }, h("span", { class:"dot", style:`background:var(--${m.color})` }), h("h3", null, m.name)),
@@ -732,7 +755,9 @@ function renderList(){
         h("i", { style:`width:${pct*100}%;background:var(--${m.color})` })));
     }
     kids.push(sparkline(m, 14));
-    kids.push(h("div", { class:"meta" }, h("span", null, "Son 14 gün"), st ? h("span", null, st) : null));
+    kids.push(h("div", { class:"meta" },
+      h("span", { class:"vol num" }, volLabel),
+      st ? h("span", null, st) : (weekSub ? h("span", { class:"num" }, weekSub) : null)));
     const acts = h("div", { class:"actions" }, h("button", { type:"button", class:"btn small", onclick:() => openEntry(m) }, "+ Giriş"));
     if (m.type === "duration"){
       const on = !!timers[m.id];
@@ -744,10 +769,14 @@ function renderList(){
 }
 
 /* ---------- detail ---------- */
-function rangeDates(){
+function rangeDates(m){
   const t = today();
+  if (ui.range === "all"){
+    const fd = m ? firstDate(m) : null;
+    return [fd || t, t];
+  }
   if (ui.range === "custom" && ui.from && ui.to) return ui.from <= ui.to ? [ui.from, ui.to] : [ui.to, ui.from];
-  const n = { "7":7, "30":30, "90":90, "365":365 }[ui.range] || 30;
+  const n = { "7":7, "14":14, "30":30, "90":90 }[ui.range] || 30;
   return [addDays(t, -(n-1)), t];
 }
 function buckets(from, to){
@@ -758,11 +787,18 @@ function buckets(from, to){
   while (mo <= to){ const e = monthEnd(mo); out.push({ from: mo < from ? from : mo, to: e > to ? to : e, label: MONTHS[+mo.slice(5,7)-1] + (mo.slice(5,7) === "01" ? " " + mo.slice(2,4) : "") }); mo = addDays(e,1); }
   return { gran:"month", list:out };
 }
+function calcTrend(vals){
+  const pts = vals.map((v,i) => [i,v]).filter(p => p[1] != null);
+  if (pts.length < 3) return null;
+  const mx = pts.reduce((a,p)=>a+p[0],0)/pts.length, my = pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  let num = 0, den = 0; for (const [xi,yi] of pts){ num += (xi-mx)*(yi-my); den += (xi-mx)**2; }
+  const slope = den ? num/den : 0, b0 = my - slope*mx;
+  return { slope, b0, i0: pts[0][0], i1: pts[pts.length-1][0], my };
+}
 const niceMax = v => { const p = 10 ** Math.floor(Math.log10(v)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
 let chartRO = null;
-function drawChart(box, m, bk){
+function drawChart(box, m, bk, vals){
   const W = Math.max(280, Math.floor(box.clientWidth || 640)), H = 230, L = 46, R = 10, T = 16, B = 26;
-  const vals = bk.list.map(b => period(m, b.from, b.to).value);
   const days = { day:1, week:7, month:30 };
   let tv = null;
   if (m.target){ tv = m.periodAgg === "sum" ? m.target * days[bk.gran] / days[m.targetPeriod] : m.target; }
@@ -788,14 +824,10 @@ function drawChart(box, m, bk){
     svg.append(sv("line", { x1:L, x2:W-R, y1:y(tv), y2:y(tv), class:"target" }));
     svg.append(sv("text", { x: W-R, y: y(tv) - 5, "text-anchor":"end", class:"tlabel" }, "Hedef"));
   }
-  const pts = vals.map((v,i) => [i,v]).filter(p => p[1] != null);
-  if (pts.length >= 3){
-    const mx = pts.reduce((a,p)=>a+p[0],0)/pts.length, my = pts.reduce((a,p)=>a+p[1],0)/pts.length;
-    let num = 0, den = 0; for (const [xi,yi] of pts){ num += (xi-mx)*(yi-my); den += (xi-mx)**2; }
-    const slope = den ? num/den : 0, b0 = my - slope*mx;
-    const i0 = pts[0][0], i1 = pts[pts.length-1][0];
+  const tr = calcTrend(vals);
+  if (tr){
     const clampY = v => y(Math.max(0, Math.min(max, v)));
-    svg.append(sv("line", { x1: xc(i0), y1: clampY(b0 + slope*i0), x2: xc(i1), y2: clampY(b0 + slope*i1), class:"trend" }));
+    svg.append(sv("line", { x1: xc(tr.i0), y1: clampY(tr.b0 + tr.slope*tr.i0), x2: xc(tr.i1), y2: clampY(tr.b0 + tr.slope*tr.i1), class:"trend" }));
   }
   box.replaceChildren(svg);
 }
@@ -804,17 +836,32 @@ function renderDetail(){
   const sec = $("#view-detail");
   const m = state.metrics.find(x => x.id === ui.detail);
   if (!m){ ui.view = "list"; render(); return; }
-  const [from, to] = rangeDates();
+  const [from, to] = rangeDates(m);
   const span = diffDays(from, to) + 1;
-  const cur = period(m, from, to), prev = period(m, addDays(from, -span), addDays(from, -1));
+  const cur = period(m, from, to), prev = ui.range === "all" ? null : period(m, addDays(from, -span), addDays(from, -1));
   const bk = buckets(from, to);
+  const bVals = bk.list.map(b => period(m, b.from, b.to).value);
+  const tr = calcTrend(bVals);
   const granName = { day:"Günlük", week:"Haftalık", month:"Aylık" }[bk.gran];
 
-  let trendEl;
-  if (cur.value != null && prev.value){
+  let trendValEl, trendSub = "yeterli veri yok";
+  if (prev && cur.value != null && prev.value){
     const pct = (cur.value - prev.value) / prev.value * 100;
-    trendEl = h("div", { class:"val " + (pct >= 0 ? "up" : "down") }, `${pct >= 0 ? "▲" : "▼"} %${fmtNum(Math.abs(pct), 0)}`);
-  } else trendEl = h("div", { class:"val" }, "—");
+    const arrow = pct > 0.5 ? "▲" : pct < -0.5 ? "▼" : "→";
+    const cls = pct > 0.5 ? "up" : pct < -0.5 ? "down" : "";
+    trendValEl = h("div", { class:"val " + cls }, `${arrow} %${fmtNum(Math.abs(pct), 0)}`);
+    trendSub = "önceki döneme kıyasla";
+  } else if (tr){
+    const rel = tr.my ? (tr.slope * (tr.i1 - tr.i0)) / Math.abs(tr.my) * 100 : 0;
+    const dir = Math.abs(rel) < 2 ? "flat" : rel > 0 ? "up" : "down";
+    trendValEl = h("div", { class:"val " + (dir === "flat" ? "" : dir) }, dir === "up" ? "▲ Artış" : dir === "down" ? "▼ Azalış" : "→ Sabit");
+    trendSub = "doğrusal eğilim yönü";
+  } else {
+    trendValEl = h("div", { class:"val" }, "—");
+  }
+
+  const totalText = cur.sum == null ? "—" : (m.type === "yesno" ? `${fmtNum(cur.sum, 0)} gün` : fmtVal(m, cur.sum, true));
+  const avgText = cur.avg == null ? "—" : (m.type === "yesno" ? `%${fmtNum(cur.avg * 100, 0)} gün` : fmtVal(m, cur.avg, true));
 
   const typeName = { number:"Sayı", duration:"Süre", yesno:"Evet/hayır", scale:"Ölçek" }[m.type];
   const freqName = { daily:"Günlük", weekly:"Haftalık", free:"Serbest" }[m.freq];
@@ -831,13 +878,19 @@ function renderDetail(){
     h("span", { class:"muted" }, "–"),
     h("input", { type:"date", id:"rTo", value: to, "aria-label":"Bitiş", onchange:e => { if (e.target.value){ ui.to = e.target.value; render(); } } })) : null;
 
-  const heroLabel = m.periodAgg === "avg" ? "Günlük ortalama" : "Toplam hacim";
   const stats = h("div", { class:"stats" },
-    h("div", { class:"stat hero" }, h("div", { class:"k" }, heroLabel), h("div", { class:"val" }, fmtVal(m, cur.value, true))),
-    m.periodAgg === "sum" ? h("div", { class:"stat" }, h("div", { class:"k" }, "Günlük ortalama"), h("div", { class:"val" }, fmtVal(m, cur.avg, m.type === "yesno"))) : null,
-    h("div", { class:"stat" }, h("div", { class:"k" }, "Kayıtlı gün"), h("div", { class:"val" }, `${cur.logged} / ${span}`)),
-    m.type !== "yesno" ? h("div", { class:"stat" }, h("div", { class:"k" }, "En yüksek gün"), h("div", { class:"val" }, fmtVal(m, cur.best)), cur.bestDate ? h("div", { class:"muted", style:"font-size:.78rem" }, labelDay(cur.bestDate)) : null) : null,
-    h("div", { class:"stat" }, h("div", { class:"k" }, "Önceki döneme göre"), trendEl));
+    h("div", { class:"stat hero" },
+      h("div", { class:"k" }, "Total İş Hacmi"),
+      h("div", { class:"val" }, totalText),
+      h("div", { class:"muted", style:"font-size:.78rem" }, `${cur.logged} / ${span} gün kayıt`)),
+    h("div", { class:"stat" },
+      h("div", { class:"k" }, "Günlük Ortalama"),
+      h("div", { class:"val" }, avgText),
+      h("div", { class:"muted", style:"font-size:.78rem" }, m.empty === "none" ? "yalnızca kayıtlı günler" : "boş günler 0 sayılır")),
+    h("div", { class:"stat" },
+      h("div", { class:"k" }, "Eğilim (Trend) Yönü"),
+      trendValEl,
+      h("div", { class:"muted", style:"font-size:.78rem" }, trendSub)));
 
   const chartBox = h("div", { class:"chartbox" });
   const entries = state.entries.filter(e => e[1] === m.id).sort((a,b) => (b[2] > a[2] ? 1 : b[2] < a[2] ? -1 : b[4]-a[4])).slice(0, 15);
@@ -859,10 +912,10 @@ function renderDetail(){
         h("button", { type:"button", class:"btn", onclick:() => openMetric(m) }, "Düzenle"),
         h("button", { type:"button", class:"btn primary", onclick:() => openEntry(m) }, "+ Giriş"))),
     h("div", { class:"dmeta" },
-      [typeName, m.unit || null, freqName, aggName, m.category || null, m.target ? `Hedef: ${fmtVal(m, m.target, m.targetPeriod !== "day")} / ${ { day:"gün", week:"hafta", month:"ay" }[m.targetPeriod] }` : null]
+      [typeName, m.unit || null, freqName, aggName, m.category || null, m.target ? `Hedef: ${fmtVal(m, m.target, m.targetPeriod !== "day")} / ${ { day:"gün", week:"hafta", month:"ay" }[m.targetPeriod] }` : null, cur.best != null && m.type !== "yesno" ? `En yüksek: ${fmtVal(m, cur.best)} (${labelDay(cur.bestDate)})` : null]
         .filter(Boolean).map(t => h("span", { class:"chip" }, t))),
     h("div", { class:"rangebar" },
-      h("div", { class:"seg", role:"group", "aria-label":"Zaman aralığı" }, rangeBtn("7","7G"), rangeBtn("30","30G"), rangeBtn("90","90G"), rangeBtn("365","1Y"), rangeBtn("custom","Özel aralık")),
+      h("div", { class:"seg", role:"group", "aria-label":"Zaman aralığı" }, rangeBtn("7","7G"), rangeBtn("14","14G"), rangeBtn("30","30G"), rangeBtn("90","90G"), rangeBtn("all","Tümü"), rangeBtn("custom","Özel")),
       custom),
     stats,
     h("div", { class:"panel" },
@@ -871,10 +924,10 @@ function renderDetail(){
       h("div", { class:"legend" }, h("span", null, h("i"), "Eğilim çizgisi"), m.target ? h("span", null, h("i", { class:"t" }), "Hedef") : null)),
     h("div", { class:"panel" }, h("h3", { style:"margin-bottom:6px" }, "Son girişler"), ledger));
 
-  drawChart(chartBox, m, bk);
+  drawChart(chartBox, m, bk, bVals);
   if (chartRO) chartRO.disconnect();
   let lastW = chartBox.clientWidth;
-  chartRO = new ResizeObserver(() => { const w = chartBox.clientWidth; if (Math.abs(w - lastW) > 8){ lastW = w; drawChart(chartBox, m, bk); } });
+  chartRO = new ResizeObserver(() => { const w = chartBox.clientWidth; if (Math.abs(w - lastW) > 8){ lastW = w; drawChart(chartBox, m, bk, bVals); } });
   chartRO.observe(chartBox);
 }
 
@@ -1006,9 +1059,49 @@ function addFromTemplate(tpl){
   render();
 }
 $("#fColors").append(...COLORS.map((c,i) => h("label", null, h("input", { type:"radio", name:"color", value:c, "aria-label":`Renk ${i+1}` }), h("span", { style:`background:var(--${c})` }))));
+
+const QUICK_UNITS = ["L","ml","dk","sa","km","sayfa","kg","adım","tekrar"];
+const ALL_UNITS = ["L","ml","dk","sa","km","sayfa","kg","adım","tekrar","bardak","kcal"];
+const unitDrop = $("#unitDrop"), unitChips = $("#unitChips"), fUnit = $("#fUnit");
+unitChips.append(...QUICK_UNITS.map(u => h("button", { type:"button", class:"unit-chip", "data-unit":u, "aria-pressed":"false", onclick:() => { fUnit.value = u; syncUnitChips(); unitDrop.hidden = true; } }, u)));
+function syncUnitChips(){
+  const val = fUnit.value.trim();
+  unitChips.querySelectorAll(".unit-chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === val)));
+}
+function renderUnitDrop(filter){
+  const q = (filter || "").trim().toLowerCase();
+  const list = q ? ALL_UNITS.filter(u => u.toLowerCase().includes(q) && u.toLowerCase() !== q) : ALL_UNITS;
+  if (!list.length){ unitDrop.hidden = true; return; }
+  unitDrop.replaceChildren(...list.map(u => h("button", { type:"button", role:"option", onmousedown:e => { e.preventDefault(); fUnit.value = u; syncUnitChips(); unitDrop.hidden = true; } }, u)));
+  unitDrop.hidden = false;
+}
+fUnit.addEventListener("focus", () => renderUnitDrop(""));
+fUnit.addEventListener("input", () => { syncUnitChips(); renderUnitDrop(fUnit.value); });
+fUnit.addEventListener("keydown", e => { if (e.key === "Escape") unitDrop.hidden = true; });
+fUnit.addEventListener("blur", () => setTimeout(() => unitDrop.hidden = true, 120));
+
+function syncFreqState(fromUser){
+  const isFree = $("#fFreq").value === "free";
+  const tp = $("#fTargetP"), t = $("#fTarget");
+  if (isFree){
+    tp.value = "none";
+    tp.disabled = true;
+    t.value = "";
+    t.disabled = true;
+    t.placeholder = "Serbest takipte hedef yok";
+  } else {
+    tp.disabled = false;
+    t.disabled = false;
+    t.placeholder = "ör. 120";
+    if (tp.value === "none" || fromUser) tp.value = $("#fFreq").value === "weekly" ? "week" : "day";
+  }
+}
+$("#fFreq").addEventListener("change", () => syncFreqState(true));
+
 function applyDefaults(type){
   const d = DEFAULTS[type];
   $("#fUnit").value = d.unit; $("#fDayAgg").value = d.dayAgg; $("#fPerAgg").value = d.periodAgg; $("#fEmpty").value = d.empty;
+  syncUnitChips();
 }
 $("#fType").addEventListener("change", e => { if (!editing) applyDefaults(e.target.value); });
 function openMetric(m){
@@ -1019,10 +1112,13 @@ function openMetric(m){
   $("#fType").value = m ? m.type : "number";
   if (m){ $("#fUnit").value = m.unit || ""; $("#fDayAgg").value = m.dayAgg; $("#fPerAgg").value = m.periodAgg; $("#fEmpty").value = m.empty; }
   else applyDefaults("number");
+  syncUnitChips();
+  unitDrop.hidden = true;
   $("#fFreq").value = m ? m.freq : "daily";
   $("#fCat").value = m ? (m.category || "") : "";
   $("#fTarget").value = m && m.target ? m.target : "";
   $("#fTargetP").value = m ? m.targetPeriod : "day";
+  syncFreqState(false);
   const col = m ? m.color : COLORS[state.metrics.length % COLORS.length];
   mDlg.querySelectorAll('input[name=color]').forEach(r => r.checked = r.value === col);
   $("#advanced").open = false;
@@ -1045,11 +1141,13 @@ $("#metricForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("#fName").value.trim();
   if (!name){ toast("Metriğe bir ad ver."); $("#fName").focus(); return; }
-  const tRaw = parseFloat(String($("#fTarget").value).replace(",", "."));
+  const isFree = $("#fFreq").value === "free";
+  const tRaw = isFree ? NaN : parseFloat(String($("#fTarget").value).replace(",", "."));
+  const tpVal = $("#fTargetP").value;
   const data = {
     name, type: $("#fType").value, unit: $("#fUnit").value.trim(), freq: $("#fFreq").value,
     category: $("#fCat").value.trim(), color: (mDlg.querySelector('input[name=color]:checked') || {}).value || "c1",
-    target: isFinite(tRaw) && tRaw > 0 ? tRaw : null, targetPeriod: $("#fTargetP").value,
+    target: isFinite(tRaw) && tRaw > 0 ? tRaw : null, targetPeriod: tpVal === "none" ? "day" : tpVal,
     dayAgg: $("#fDayAgg").value, periodAgg: $("#fPerAgg").value, empty: $("#fEmpty").value,
   };
   if (editing) Object.assign(editing, data);
