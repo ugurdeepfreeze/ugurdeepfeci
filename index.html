@@ -54,7 +54,6 @@ h1{font-size:1.6rem}h2{font-size:1.2rem}h3{font-size:1rem}
 .btn.danger{color:var(--bad)}
 .btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--sunk);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:18px;font-size:.88rem}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -74,7 +73,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .spark{width:100%;height:34px;display:block}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .timer-on{border-color:var(--bad);color:var(--bad)}
-.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;display:grid;gap:10px;justify-items:center}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:36px 24px;text-align:center;display:grid;gap:14px;justify-items:center;max-width:560px;width:100%;margin:16px auto 0}
+.empty p{max-width:44ch;margin:0}
+.empty-tpls{width:100%;display:grid;gap:10px;margin-top:6px;padding-top:16px;border-top:1px solid var(--line);text-align:left}
+.empty-tpls .tpl-lbl{text-align:center}
 /* detail */
 .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .dmeta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}
@@ -185,11 +187,6 @@ details[open] summary{margin-bottom:12px}
       <button type="button" class="auth-pill" id="authBtn">Giriş Yap / Kayıt Ol</button>
     </div>
   </header>
-
-  <div id="banner" class="banner" hidden>
-    <span>Örnek verilerle açıldı: dört metrik ve son birkaç ayın uydurma kayıtları. Kendi metriklerini ekleyince bunları silebilirsin.</span>
-    <button type="button" class="btn small" id="clearSamples">Örnekleri sil</button>
-  </div>
 
   <main>
     <section id="view-list">
@@ -432,10 +429,40 @@ const blank = () => ({ v:1, metrics:[], entries:[] });
 const uid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const userStorageKey = () => currentUser ? `${KEY}.${currentUser.id}` : KEY;
 
+function stripLegacySamples(d){
+  if (!d || !Array.isArray(d.metrics) || !Array.isArray(d.entries)) return blank();
+  const sampleIds = new Set(d.metrics.filter(m => m && m.sample).map(m => m.id));
+  if (!sampleIds.size) return { v:1, metrics:d.metrics, entries:d.entries };
+  return {
+    v: 1,
+    metrics: d.metrics.filter(m => m && !m.sample),
+    entries: d.entries.filter(e => !sampleIds.has(e[1])),
+  };
+}
+function clearLocalCache(keepKey){
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  timers = {};
+  try {
+    localStorage.removeItem(TKEY);
+    const toDelete = [];
+    for (let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if (k && (k === KEY || k.startsWith(KEY + ".")) && k !== keepKey) toDelete.push(k);
+    }
+    toDelete.forEach(k => localStorage.removeItem(k));
+  } catch {}
+}
 function load(useGuestOnly){
   const k = useGuestOnly ? KEY : userStorageKey();
-  try { const raw = localStorage.getItem(k); if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)) return d; } } catch {}
-  return useGuestOnly ? seed() : blank();
+  try {
+    const raw = localStorage.getItem(k);
+    if (raw){
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.metrics) && Array.isArray(d.entries)) return stripLegacySamples(d);
+    }
+  } catch {}
+  return blank();
 }
 function persist(){
   try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
@@ -462,44 +489,27 @@ async function saveCloudState(userId, snapshot){
   }, { onConflict: "user_id" });
   if (error) throw error;
 }
-function mergeStates(cloudState, localState){
-  const customMetrics = localState.metrics.filter(m => !m.sample);
-  const customMetricIds = new Set(customMetrics.map(m => m.id));
-  const customEntries = localState.entries.filter(e => customMetricIds.has(e[1]));
-  if (!customMetrics.length) return cloudState;
-  const cIds = new Set(cloudState.metrics.map(m => m.id));
-  const eIds = new Set(cloudState.entries.map(e => e[0]));
-  const merged = {
-    v: 1,
-    metrics: [...cloudState.metrics, ...customMetrics.filter(m => !cIds.has(m.id))],
-    entries: [...cloudState.entries, ...customEntries.filter(e => !eIds.has(e[0]))],
-  };
-  return merged;
-}
 async function syncUserFromCloud(user){
   if (!sb || !user) return;
   setSyncStatus("busy");
+  const targetKey = `${KEY}.${user.id}`;
+  clearLocalCache(targetKey);
   try {
     const { data, error } = await sb.from("user_data").select("state").eq("user_id", user.id).maybeSingle();
     if (error) throw error;
-    const cloudData = data && data.state && Array.isArray(data.state.metrics) && Array.isArray(data.state.entries) ? data.state : null;
-    if (cloudData){
-      const guestSnapshot = state || load(true);
-      const merged = mergeStates(cloudData, guestSnapshot);
-      const changed = merged.metrics.length !== cloudData.metrics.length || merged.entries.length !== cloudData.entries.length;
-      state = JSON.parse(JSON.stringify(merged));
-      try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
-      if (changed) await saveCloudState(user.id, state);
-    } else {
-      const initial = (state && (state.metrics.some(m => !m.sample) || !state.metrics.length)) ? state : load(true);
-      state = JSON.parse(JSON.stringify(initial));
-      try { localStorage.setItem(userStorageKey(), JSON.stringify(state)); } catch {}
-      await saveCloudState(user.id, state);
-    }
+    const cloudData = data && data.state && Array.isArray(data.state.metrics) && Array.isArray(data.state.entries)
+      ? stripLegacySamples(data.state)
+      : blank();
+    state = JSON.parse(JSON.stringify(cloudData));
+    try { localStorage.setItem(targetKey, JSON.stringify(state)); } catch {}
+    if (!data) await saveCloudState(user.id, state);
     setSyncStatus("ok");
+    ui.detail = null;
     render();
   } catch {
     setSyncStatus("err");
+    state = load(false);
+    render();
     toast("Bulut verileri yüklenemedi; yerel kopya gösteriliyor.");
   }
 }
@@ -541,10 +551,12 @@ function initSupabase(){
         const wasSignedIn = currentUser !== null || loadedUserId !== null;
         currentUser = null;
         loadedUserId = null;
+        clearLocalCache(null);
         setSyncStatus("idle");
         if (wasSignedIn){
-          state = load(true);
-          render();
+          state = blank();
+          ui.detail = null;
+          go("list");
         }
       }
     });
@@ -637,30 +649,6 @@ function currentPeriod(m){
   return { from: t, to: t, label: "Bugün", key:"day" };
 }
 
-/* ---------- sample data ---------- */
-function seed(){
-  let a = 20261205;
-  const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const st = blank();
-  const mk = o => ({ freq:"daily", target:null, targetPeriod:"day", category:"", sample:true, created:Date.now(), ...o });
-  st.metrics = [
-    mk({ id:"s1", name:"Ders çalışma", category:"Akademik", type:"duration", unit:"dk", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c1", target:120, targetPeriod:"day" }),
-    mk({ id:"s2", name:"Kitap okuma", category:"Kişisel gelişim", type:"duration", unit:"dk", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c2", target:30, targetPeriod:"day" }),
-    mk({ id:"s3", name:"Koşu", category:"Spor", type:"number", unit:"km", dayAgg:"sum", periodAgg:"sum", empty:"zero", color:"c3", target:20, targetPeriod:"week", freq:"weekly" }),
-    mk({ id:"s4", name:"Kalori alımı", category:"Beslenme", type:"number", unit:"kcal", dayAgg:"sum", periodAgg:"avg", empty:"none", color:"c4" }),
-  ];
-  const t = today(); const N = 150; let k = 0;
-  const add = (mid, d, v, hour) => st.entries.push(["e"+(k++), mid, d, v, parse(d).getTime() + hour*3600000]);
-  for (let i = N; i >= 0; i--){
-    const d = addDays(t, -i), wd = parse(d).getDay(), prog = (N - i) / N;
-    if (rnd() < 0.8) add("s1", d, Math.round(50 + prog*70 + rnd()*70), 20);
-    if (rnd() < 0.62) add("s2", d, Math.round(10 + rnd()*40), 22);
-    if (wd === 1 || wd === 3 || wd === 6){ if (rnd() < 0.85) add("s3", d, Math.round((4 + prog*4 + rnd()*3)*10)/10, 7); }
-    if (rnd() < 0.85){ const tot = 1900 + rnd()*700; add("s4", d, Math.round(tot*0.25), 9); add("s4", d, Math.round(tot*0.35), 13); add("s4", d, Math.round(tot*0.4), 20); }
-  }
-  return st;
-}
-
 /* ---------- timers (per device) ---------- */
 let timers = {};
 try { timers = JSON.parse(localStorage.getItem(TKEY) || "{}") || {}; } catch { timers = {}; }
@@ -696,7 +684,6 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
 /* ---------- render ---------- */
 function render(){
   index();
-  $("#banner").hidden = !state.metrics.some(m => m.sample);
   for (const v of ["list","detail","year","settings"]) $("#view-"+v).hidden = ui.view !== v;
   if (ui.view === "list") renderList();
   else if (ui.view === "detail") renderDetail();
@@ -724,9 +711,12 @@ function renderList(){
   const grid = $("#metricGrid"); grid.replaceChildren();
   if (!state.metrics.length){
     grid.append(h("div", { class:"empty", style:"grid-column:1/-1" },
-      h("h3", null, "Henüz metrik yok"),
-      h("p", { class:"muted", style:"margin:0;max-width:44ch" }, "Takip etmek istediğin şeyi, birimini ve ne sıklıkla ölçeceğini gir. Örneğin günlük ders çalışma süresi (dk) veya haftalık koşu mesafesi (km)."),
-      h("button", { type:"button", class:"btn primary", onclick:() => openMetric(null) }, "+ İlk metriğini oluştur")));
+      h("h2", null, "Henüz takip ettiğin bir metrik yok"),
+      h("p", { class:"muted" }, "Kendi ölçütünü oluşturarak veya hazır şablonlardan birini seçerek ilk hacim kaydını başlat."),
+      h("button", { type:"button", class:"btn primary", onclick:() => openMetric(null) }, "+ Yeni Metrik Ekle"),
+      h("div", { class:"empty-tpls" },
+        h("span", { class:"tpl-lbl" }, "Hızlı Şablonlar — Tek Tıkla Başla"),
+        h("div", { class:"tpl-grid" }, createTemplateCards()))));
     return;
   }
   for (const m of state.metrics){
@@ -1015,12 +1005,6 @@ $("#doImport").addEventListener("click", () => {
   } catch { toast("Bu metin geçerli bir yedek değil. Yedekle bölümündeki metnin tamamını yapıştır."); }
 });
 armButton($("#wipeAll"), "Tümünü sil", () => { state = blank(); timers = {}; saveTimers(); persist(); toast("Tüm veriler silindi."); render(); });
-armButton($("#clearSamples"), "Örnekleri sil", () => {
-  const ids = new Set(state.metrics.filter(m => m.sample).map(m => m.id));
-  state.metrics = state.metrics.filter(m => !ids.has(m.id));
-  state.entries = state.entries.filter(e => !ids.has(e[1]));
-  persist(); toast("Örnek veriler silindi."); render();
-});
 function armButton(btn, label, action){
   btn.addEventListener("click", () => {
     if (btn.dataset.armed){ delete btn.dataset.armed; btn.textContent = label; btn.classList.remove("armed"); action(); return; }
@@ -1043,13 +1027,16 @@ const TEMPLATES = [
   { name:"Koşu Kilometresi",   unit:"km",   type:"number", freq:"weekly", category:"Spor",     color:"c4", target:15,    targetPeriod:"week", dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"15 km / hafta" },
   { name:"Yürüme Kilometresi", unit:"km",   type:"number", freq:"daily",  category:"Spor",     color:"c2", target:5,     targetPeriod:"day",  dayAgg:"sum", periodAgg:"sum", empty:"zero", sub:"5 km / gün" },
 ];
-$("#tplGrid").append(...TEMPLATES.map(tpl =>
-  h("button", { type:"button", class:"tpl-card", onclick:() => addFromTemplate(tpl) },
-    h("span", { class:"tpl-info" },
-      h("span", { class:"tpl-name" }, h("span", { class:"dot", style:`background:var(--${tpl.color})` }), tpl.name),
-      h("span", { class:"tpl-sub" }, tpl.sub)),
-    h("span", { class:"tpl-add" }, "+ Ekle"))
-));
+function createTemplateCards(){
+  return TEMPLATES.map(tpl =>
+    h("button", { type:"button", class:"tpl-card", onclick:() => addFromTemplate(tpl) },
+      h("span", { class:"tpl-info" },
+        h("span", { class:"tpl-name" }, h("span", { class:"dot", style:`background:var(--${tpl.color})` }), tpl.name),
+        h("span", { class:"tpl-sub" }, tpl.sub)),
+      h("span", { class:"tpl-add" }, "+ Ekle"))
+  );
+}
+$("#tplGrid").append(...createTemplateCards());
 function addFromTemplate(tpl){
   const { sub, ...data } = tpl;
   state.metrics.push({ id: uid(), created: Date.now(), ...data });
@@ -1226,9 +1213,19 @@ function openAuthModal(mode){
 }
 async function signOutUser(){
   if (!sb) return;
+  if (saveTimer && currentUser){
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try { await saveCloudState(currentUser.id, JSON.parse(JSON.stringify(state))); } catch {}
+  }
+  await saving;
   await sb.auth.signOut();
+  clearLocalCache(null);
+  state = blank();
+  ui.detail = null;
   aDlg.close();
-  toast("Çıkış yapıldı; misafir moduna geçildi.");
+  go("list");
+  toast("Çıkış yapıldı; yerel önbellek temizlendi.");
 }
 $("#authBtn").addEventListener("click", () => openAuthModal("login"));
 $("#tabLogin").addEventListener("click", () => setAuthMode("login"));
